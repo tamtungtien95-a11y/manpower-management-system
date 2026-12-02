@@ -1669,9 +1669,7 @@ $('attendanceDoneSelectAll').onchange=ev=>{
  updateAttendanceHeaderSelectAll();
 };
 $('cancelAttendanceSelected').onclick=()=>{
- syncVisibleAttendanceDraft();
- const doneIds=[...document.querySelectorAll('#attendanceDoneBody .attendance-select')]
-  .filter(box=>box.checked || selectedAttendanceEmployees.has(String(box.dataset.employeeId)))
+ const doneIds=[...document.querySelectorAll('#attendanceDoneBody .attendance-select:checked')]
   .map(box=>String(box.dataset.employeeId));
  if(!doneIds.length){
   alert('Vui lòng chọn nhân viên trong mục Đã điểm danh cần hủy.');
@@ -1706,6 +1704,14 @@ function handleAttendanceTableChange(ev){
 ['attendanceBody','attendanceDoneBody'].forEach(id=>{
  $(id).addEventListener('change',handleAttendanceTableChange);
  $(id).addEventListener('click',ev=>{
+  const checkbox=ev.target.closest('.attendance-select');
+  if(checkbox){
+   const employeeId=String(checkbox.dataset.employeeId);
+   if(checkbox.checked) selectedAttendanceEmployees.add(employeeId);
+   else selectedAttendanceEmployees.delete(employeeId);
+   updateAttendanceHeaderSelectAll();
+   return;
+  }
   const button=ev.target.closest('.cancel-one-attendance');
   if(!button)return;
   const employeeId=String(button.dataset.employeeId);
