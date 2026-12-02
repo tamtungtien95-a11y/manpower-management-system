@@ -597,7 +597,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <section id="attendance" class="view">
 <div class="panel">
 <h3>Điểm danh nhân viên</h3>
-<p class="note">Chọn ngày điểm danh và cập nhật trạng thái cho từng nhân viên, hoặc tải file Excel lên theo mã nhân viên. Mỗi nhân viên chỉ có một trạng thái trong một ngày.</p>
+<p class="note">Chọn trạng thái cho nhân viên: nhân viên sẽ tự động chuyển xuống mục Đã điểm danh. Có thể sửa trạng thái trước khi lưu. Mỗi nhân viên chỉ có một trạng thái trong một ngày.</p>
 <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
  <div><label>Ngày điểm danh</label><input type="date" id="attendanceDate"></div>
  <div><label>Lọc theo nhóm</label><select id="attendanceTeamFilter"><option value="">Tất cả nhóm</option></select></div>
@@ -626,7 +626,10 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 </div>
 <div id="attendanceQuickMessage" class="note hidden" style="margin:4px 0 8px"></div>
 
+<h4 style="margin:10px 0 6px">Danh sách chưa điểm danh</h4>
 <div class="scroll"><table style="min-width:1000px"><thead><tr><th><input type="checkbox" id="attendanceHeaderSelectAll" aria-label="Chọn tất cả nhân viên đang hiển thị" title="Chọn tất cả nhân viên đang hiển thị" style="width:auto"></th><th>STT</th><th>Mã nhân viên</th><th>Nhân viên</th><th>Nhóm</th><th>Trạng thái</th></tr></thead><tbody id="attendanceBody"></tbody></table></div>
+<h4 style="margin:18px 0 6px">Danh sách đã điểm danh <span id="attendanceDoneCount" class="badge">0</span></h4>
+<div class="scroll"><table style="min-width:1000px"><thead><tr><th>Chọn</th><th>STT</th><th>Mã nhân viên</th><th>Nhân viên</th><th>Nhóm</th><th>Trạng thái</th></tr></thead><tbody id="attendanceDoneBody"></tbody></table></div>
 <div id="attendanceExcelPreview" class="hidden panel" style="margin-top:18px">
  <div id="attendanceExcelInfo" class="message"></div>
  <div class="scroll"><table style="min-width:850px"><thead><tr><th>Mã nhân viên</th><th>Nhân viên trong file</th><th>Trạng thái</th><th>Kiểm tra</th></tr></thead><tbody id="attendanceExcelPreviewBody"></tbody></table></div>
@@ -1571,7 +1574,7 @@ function fillAttendanceTeamFilter(){
 }
 
 function syncVisibleAttendanceDraft(){
- document.querySelectorAll('#attendanceBody .attendance-status').forEach(select=>{
+ document.querySelectorAll('#attendanceBody .attendance-status, #attendanceDoneBody .attendance-status').forEach(select=>{
   const employeeId=String(select.dataset.employeeId);
   if(select.value) attendanceDraft.set(employeeId,select.value);
   else attendanceDraft.delete(employeeId);
@@ -1585,24 +1588,26 @@ function updateAttendanceHeaderSelectAll(){
  header.checked=boxes.length>0&&checked===boxes.length;
  header.indeterminate=checked>0&&checked<boxes.length;
 }
+function attendanceRowHtml(e,i,current,date){
+ const saved=attendanceRecords.find(x=>x.date===date&&String(x.employee_id)===String(e.id));
+ const markLabel=saved?(saved.status===current?'<span class="attendance-saved-label">✓ Đã lưu</span>':'<span class="attendance-unsaved-label">Chưa lưu thay đổi</span>'):(current?'<span class="attendance-unsaved-label">Chưa lưu</span>':'');
+ const checked=selectedAttendanceEmployees.has(String(e.id))?'checked':'';
+ return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}</td></tr>`;
+}
 function renderAttendance(){
  updateAttendanceShiftButtons();
  updateAttendanceShiftInfo();
  syncVisibleAttendanceDraft();
  fillAttendanceTeamFilter();
  const date=$('attendanceDate').value, team=$('attendanceTeamFilter').value, q=$('attendanceSearch').value.toLowerCase();
- const groupOrder=['Office','Kitting','Rear','Shipment','SEVT'];
- const classOrder=['Chính Thức','Thời Vụ','Sinh Viên'];
  const filtered=employees
   .filter(e=>(e.is_active!==false)&&(!team||e.team===team)&&([e.employee_code,e.full_name,e.team,e.classification].join(' ').toLowerCase().includes(q)))
   .sort(mmCompareEmployees);
- $('attendanceBody').innerHTML=filtered.map((e,i)=>{
-  const current=attendanceDraft.get(String(e.id))||'';
-  const saved=attendanceRecords.find(x=>x.date===date&&String(x.employee_id)===String(e.id));
-  const markLabel=saved?(saved.status===current?'<span class="attendance-saved-label">✓ Đã điểm danh</span>':'<span class="attendance-unsaved-label">Chưa lưu thay đổi</span>'):(current?'<span class="attendance-unsaved-label">Chưa lưu</span>':'');
-  const checked=selectedAttendanceEmployees.has(String(e.id))?'checked':'';
-  return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${s}" ${current===s?'selected':''}>${s}</option>`).join('')}</select>${markLabel}</td></tr>`;
- }).join('')||'<tr><td colspan="6">Không có nhân viên phù hợp</td></tr>';
+ const pending=filtered.filter(e=>!attendanceDraft.get(String(e.id)));
+ const done=filtered.filter(e=>!!attendanceDraft.get(String(e.id)));
+ $('attendanceBody').innerHTML=pending.map((e,i)=>attendanceRowHtml(e,i, '',date)).join('')||'<tr><td colspan="6">Không có nhân viên chưa điểm danh</td></tr>';
+ $('attendanceDoneBody').innerHTML=done.map((e,i)=>attendanceRowHtml(e,i,attendanceDraft.get(String(e.id)),date)).join('')||'<tr><td colspan="6">Chưa có nhân viên được điểm danh</td></tr>';
+ $('attendanceDoneCount').textContent=done.length;
  const values=[...attendanceDraft.entries()].map(([employee_id,status])=>({employee_id,status}));
  $('attWorkCount').textContent=values.filter(x=>x.status==='Đi Làm').length;
  $('attLeaveCount').textContent=values.filter(x=>x.status!=='Đi Làm').length;
@@ -1655,11 +1660,8 @@ $('attendanceBody').addEventListener('change',ev=>{
  const status=select.value;
  if(status) attendanceDraft.set(employeeId,status);
  else attendanceDraft.delete(employeeId);
- // Update the counters without rebuilding the table the user is editing.
- const values=[...attendanceDraft.values()];
- $('attWorkCount').textContent=values.filter(x=>x==='Đi Làm').length;
- $('attLeaveCount').textContent=values.filter(x=>x!=='Đi Làm').length;
- $('attPendingCount').textContent=Math.max(0,employees.length-values.length);
+ // Chuyển nhân viên xuống danh sách đã điểm danh ngay khi chọn trạng thái.
+ renderAttendance();
 });
 
 $('saveAttendance').onclick=async()=>{
