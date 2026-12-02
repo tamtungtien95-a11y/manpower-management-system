@@ -632,7 +632,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  <h4 style="margin:0">Danh sách đã điểm danh <span id="attendanceDoneCount" class="badge">0</span></h4>
  <button type="button" id="cancelAttendanceSelected" class="gray">Hủy điểm danh nhân viên đã chọn</button>
 </div>
-<div class="scroll"><table style="min-width:1000px"><thead><tr><th><input type="checkbox" id="attendanceDoneSelectAll" aria-label="Chọn tất cả nhân viên đã điểm danh" title="Chọn tất cả nhân viên đã điểm danh" style="width:auto"></th><th>STT</th><th>Mã nhân viên</th><th>Nhân viên</th><th>Nhóm</th><th>Trạng thái</th></tr></thead><tbody id="attendanceDoneBody"></tbody></table></div>
+<div class="scroll"><table style="min-width:1000px"><thead><tr><th><input type="checkbox" id="attendanceDoneSelectAll" aria-label="Chọn tất cả nhân viên đã điểm danh" title="Chọn tất cả nhân viên đã điểm danh" style="width:auto"></th><th>STT</th><th>Mã nhân viên</th><th>Nhân viên</th><th>Nhóm</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="attendanceDoneBody"></tbody></table></div>
 <div id="attendanceExcelPreview" class="hidden panel" style="margin-top:18px">
  <div id="attendanceExcelInfo" class="message"></div>
  <div class="scroll"><table style="min-width:850px"><thead><tr><th>Mã nhân viên</th><th>Nhân viên trong file</th><th>Trạng thái</th><th>Kiểm tra</th></tr></thead><tbody id="attendanceExcelPreviewBody"></tbody></table></div>
@@ -1603,7 +1603,8 @@ function attendanceRowHtml(e,i,current,date){
  const saved=attendanceRecords.find(x=>x.date===date&&String(x.employee_id)===String(e.id));
  const markLabel=saved?(saved.status===current?'<span class="attendance-saved-label">✓ Đã lưu</span>':'<span class="attendance-unsaved-label">Chưa lưu thay đổi</span>'):(current?'<span class="attendance-unsaved-label">Chưa lưu</span>':'');
  const checked=selectedAttendanceEmployees.has(String(e.id))?'checked':'';
- return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}</td></tr>`;
+ const cancelButton=current?`<button type="button" class="cancel-one-attendance" data-employee-id="${e.id}" style="padding:5px 10px">Hủy</button>`:'';
+ return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}</td><td>${cancelButton}</td></tr>`;
 }
 function renderAttendance(){
  updateAttendanceShiftButtons();
@@ -1669,7 +1670,8 @@ $('attendanceDoneSelectAll').onchange=ev=>{
 };
 $('cancelAttendanceSelected').onclick=()=>{
  syncVisibleAttendanceDraft();
- const doneIds=[...document.querySelectorAll('#attendanceDoneBody .attendance-select:checked')]
+ const doneIds=[...document.querySelectorAll('#attendanceDoneBody .attendance-select')]
+  .filter(box=>box.checked || selectedAttendanceEmployees.has(String(box.dataset.employeeId)))
   .map(box=>String(box.dataset.employeeId));
  if(!doneIds.length){
   alert('Vui lòng chọn nhân viên trong mục Đã điểm danh cần hủy.');
@@ -1680,11 +1682,12 @@ $('cancelAttendanceSelected').onclick=()=>{
   selectedAttendanceEmployees.delete(id);
  });
  $('attendanceDoneSelectAll').checked=false;
+ $('attendanceHeaderSelectAll').checked=false;
  $('attendanceQuickMessage').textContent=`Đã hủy điểm danh ${doneIds.length} nhân viên. Nhân viên đã chuyển lên danh sách Chưa điểm danh. Nhấn "Lưu điểm danh" để cập nhật dữ liệu.`;
  $('attendanceQuickMessage').classList.remove('hidden');
  renderAttendance();
 };
-$('attendanceBody').addEventListener('change',ev=>{
+function handleAttendanceTableChange(ev){
  const box=ev.target.closest('.attendance-select');
  if(box){
   const id=String(box.dataset.employeeId);
@@ -1698,9 +1701,22 @@ $('attendanceBody').addEventListener('change',ev=>{
  const status=select.value;
  if(status) attendanceDraft.set(employeeId,status);
  else attendanceDraft.delete(employeeId);
- // Chuyển nhân viên xuống danh sách đã điểm danh ngay khi chọn trạng thái.
  renderAttendance();
+}
+['attendanceBody','attendanceDoneBody'].forEach(id=>{
+ $(id).addEventListener('change',handleAttendanceTableChange);
+ $(id).addEventListener('click',ev=>{
+  const button=ev.target.closest('.cancel-one-attendance');
+  if(!button)return;
+  const employeeId=String(button.dataset.employeeId);
+  attendanceDraft.delete(employeeId);
+  selectedAttendanceEmployees.delete(employeeId);
+  $('attendanceQuickMessage').textContent='Đã hủy điểm danh nhân viên này và chuyển lên danh sách Chưa điểm danh. Nhấn "Lưu điểm danh" để cập nhật dữ liệu.';
+  $('attendanceQuickMessage').classList.remove('hidden');
+  renderAttendance();
+ });
 });
+
 
 $('saveAttendance').onclick=async()=>{
  syncVisibleAttendanceDraft();
