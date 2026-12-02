@@ -1678,6 +1678,8 @@ $('cancelAttendanceSelected').onclick=()=>{
  doneIds.forEach(id=>{
   attendanceDraft.delete(id);
   selectedAttendanceEmployees.delete(id);
+  const visibleSelect=document.querySelector(`#attendanceDoneBody .attendance-status[data-employee-id="${CSS.escape(id)}"]`);
+  if(visibleSelect) visibleSelect.value='';
  });
  $('attendanceDoneSelectAll').checked=false;
  $('attendanceHeaderSelectAll').checked=false;
@@ -1717,6 +1719,8 @@ function handleAttendanceTableChange(ev){
   const employeeId=String(button.dataset.employeeId);
   attendanceDraft.delete(employeeId);
   selectedAttendanceEmployees.delete(employeeId);
+  const visibleSelect=button.closest('tr')?.querySelector('.attendance-status');
+  if(visibleSelect) visibleSelect.value='';
   $('attendanceQuickMessage').textContent='Đã hủy điểm danh nhân viên này và chuyển lên danh sách Chưa điểm danh. Nhấn "Lưu điểm danh" để cập nhật dữ liệu.';
   $('attendanceQuickMessage').classList.remove('hidden');
   renderAttendance();
