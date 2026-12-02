@@ -464,6 +464,47 @@ table thead th.mm-sortable{cursor:pointer;user-select:none;position:relative;pad
 table thead th.mm-sortable:hover{filter:brightness(.94);text-decoration:underline}
 table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:absolute;right:5px;opacity:.8;font-size:11px}
 
+
+/* V37: Trên điện thoại, thu gọn ô trạng thái và đặt nút Hủy ngang hàng */
+@media (max-width: 760px) {
+ #attendance #attendanceDoneBody tr {
+   grid-template-columns: 26px minmax(0,1fr) 54px !important;
+   align-items:center;
+ }
+ #attendance #attendanceDoneBody td:nth-child(6) {
+   grid-column:2 !important;
+   grid-row:3 !important;
+   min-width:0;
+   display:flex !important;
+   flex-direction:column;
+   align-items:stretch;
+   gap:3px;
+ }
+ #attendance #attendanceDoneBody td:nth-child(6) select {
+   width:100% !important;
+   min-width:0 !important;
+   min-height:36px !important;
+   padding:6px 7px !important;
+   font-size:12px !important;
+   box-sizing:border-box;
+ }
+ #attendance #attendanceDoneBody td:nth-child(7) {
+   grid-column:3 !important;
+   grid-row:3 !important;
+   display:flex !important;
+   align-items:center;
+   justify-content:flex-end;
+ }
+ #attendance #attendanceDoneBody .cancel-one-attendance {
+   width:48px !important;
+   min-width:48px;
+   min-height:34px !important;
+   padding:6px 4px !important;
+   font-size:12px !important;
+   white-space:nowrap;
+ }
+}
+
 </style>
 <!-- MM-DASHBOARD-ACTIVE-EMPLOYEE-COUNT-SYNC-v1 -->
 <!-- MM-DASHBOARD-ALL-METRIC-CARDS-CLICKABLE-v2 -->
