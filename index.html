@@ -628,8 +628,11 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 
 <h4 style="margin:10px 0 6px">Danh sách chưa điểm danh</h4>
 <div class="scroll"><table style="min-width:1000px"><thead><tr><th><input type="checkbox" id="attendanceHeaderSelectAll" aria-label="Chọn tất cả nhân viên đang hiển thị" title="Chọn tất cả nhân viên đang hiển thị" style="width:auto"></th><th>STT</th><th>Mã nhân viên</th><th>Nhân viên</th><th>Nhóm</th><th>Trạng thái</th></tr></thead><tbody id="attendanceBody"></tbody></table></div>
-<h4 style="margin:18px 0 6px">Danh sách đã điểm danh <span id="attendanceDoneCount" class="badge">0</span></h4>
-<div class="scroll"><table style="min-width:1000px"><thead><tr><th>Chọn</th><th>STT</th><th>Mã nhân viên</th><th>Nhân viên</th><th>Nhóm</th><th>Trạng thái</th></tr></thead><tbody id="attendanceDoneBody"></tbody></table></div>
+<div class="actions" style="margin:18px 0 6px;justify-content:space-between;align-items:center">
+ <h4 style="margin:0">Danh sách đã điểm danh <span id="attendanceDoneCount" class="badge">0</span></h4>
+ <button type="button" id="cancelAttendanceSelected" class="gray">Hủy điểm danh nhân viên đã chọn</button>
+</div>
+<div class="scroll"><table style="min-width:1000px"><thead><tr><th><input type="checkbox" id="attendanceDoneSelectAll" aria-label="Chọn tất cả nhân viên đã điểm danh" title="Chọn tất cả nhân viên đã điểm danh" style="width:auto"></th><th>STT</th><th>Mã nhân viên</th><th>Nhân viên</th><th>Nhóm</th><th>Trạng thái</th></tr></thead><tbody id="attendanceDoneBody"></tbody></table></div>
 <div id="attendanceExcelPreview" class="hidden panel" style="margin-top:18px">
  <div id="attendanceExcelInfo" class="message"></div>
  <div class="scroll"><table style="min-width:850px"><thead><tr><th>Mã nhân viên</th><th>Nhân viên trong file</th><th>Trạng thái</th><th>Kiểm tra</th></tr></thead><tbody id="attendanceExcelPreviewBody"></tbody></table></div>
@@ -1581,12 +1584,20 @@ function syncVisibleAttendanceDraft(){
  });
 }
 function updateAttendanceHeaderSelectAll(){
- const boxes=[...document.querySelectorAll('#attendanceBody .attendance-select')];
- const checked=boxes.filter(box=>box.checked).length;
- const header=$('attendanceHeaderSelectAll');
- if(!header)return;
- header.checked=boxes.length>0&&checked===boxes.length;
- header.indeterminate=checked>0&&checked<boxes.length;
+ const pendingBoxes=[...document.querySelectorAll('#attendanceBody .attendance-select')];
+ const pendingChecked=pendingBoxes.filter(box=>box.checked).length;
+ const pendingHeader=$('attendanceHeaderSelectAll');
+ if(pendingHeader){
+  pendingHeader.checked=pendingBoxes.length>0&&pendingChecked===pendingBoxes.length;
+  pendingHeader.indeterminate=pendingChecked>0&&pendingChecked<pendingBoxes.length;
+ }
+ const doneBoxes=[...document.querySelectorAll('#attendanceDoneBody .attendance-select')];
+ const doneChecked=doneBoxes.filter(box=>box.checked).length;
+ const doneHeader=$('attendanceDoneSelectAll');
+ if(doneHeader){
+  doneHeader.checked=doneBoxes.length>0&&doneChecked===doneBoxes.length;
+  doneHeader.indeterminate=doneChecked>0&&doneChecked<doneBoxes.length;
+ }
 }
 function attendanceRowHtml(e,i,current,date){
  const saved=attendanceRecords.find(x=>x.date===date&&String(x.employee_id)===String(e.id));
@@ -1631,7 +1642,7 @@ $('attendanceQuickStatus').onchange=()=>{
   const rowSelect=document.querySelector(`#attendanceBody .attendance-status[data-employee-id="${CSS.escape(String(id))}"]`);
   if(rowSelect)rowSelect.value=status;
  });
- $('attendanceQuickMessage').textContent=`Đã tự động áp dụng "${status}" cho ${selected.length} nhân viên đã chọn OT. Nhấn "Lưu điểm danh" để lưu dữ liệu.`;
+ $('attendanceQuickMessage').textContent=`Đã tự động áp dụng "${status}" cho ${selected.length} nhân viên đã chọn. Nhấn "Lưu điểm danh" để lưu dữ liệu.`;
  $('attendanceQuickMessage').classList.remove('hidden');
  renderAttendance();
  $('attendanceQuickStatus').value='';
@@ -1645,6 +1656,33 @@ $('attendanceHeaderSelectAll').onchange=ev=>{
   else selectedAttendanceEmployees.delete(id);
  });
  updateAttendanceHeaderSelectAll();
+};
+$('attendanceDoneSelectAll').onchange=ev=>{
+ const checked=ev.target.checked;
+ document.querySelectorAll('#attendanceDoneBody .attendance-select').forEach(box=>{
+  box.checked=checked;
+  const id=String(box.dataset.employeeId);
+  if(checked) selectedAttendanceEmployees.add(id);
+  else selectedAttendanceEmployees.delete(id);
+ });
+ updateAttendanceHeaderSelectAll();
+};
+$('cancelAttendanceSelected').onclick=()=>{
+ syncVisibleAttendanceDraft();
+ const doneIds=[...document.querySelectorAll('#attendanceDoneBody .attendance-select:checked')]
+  .map(box=>String(box.dataset.employeeId));
+ if(!doneIds.length){
+  alert('Vui lòng chọn nhân viên trong mục Đã điểm danh cần hủy.');
+  return;
+ }
+ doneIds.forEach(id=>{
+  attendanceDraft.delete(id);
+  selectedAttendanceEmployees.delete(id);
+ });
+ $('attendanceDoneSelectAll').checked=false;
+ $('attendanceQuickMessage').textContent=`Đã hủy điểm danh ${doneIds.length} nhân viên. Nhân viên đã chuyển lên danh sách Chưa điểm danh. Nhấn "Lưu điểm danh" để cập nhật dữ liệu.`;
+ $('attendanceQuickMessage').classList.remove('hidden');
+ renderAttendance();
 };
 $('attendanceBody').addEventListener('change',ev=>{
  const box=ev.target.closest('.attendance-select');
