@@ -2958,15 +2958,47 @@ function restoreActiveView(){
  const allowed=['dashboard','employees','attendance','overtime','mbo'];
  activateView(allowed.includes(saved)?saved:'dashboard',false);
 }
-const nowLocal=new Date();
-const calendarToday=nowLocal.toLocaleDateString('en-CA');
-const attendanceBusinessDate=nowLocal.getHours()<8?addDaysToDate(calendarToday,-1):calendarToday;
-// Ngày báo cáo được tính theo ngày bắt đầu ca: trước 08:00 vẫn thuộc ca bắt đầu từ ngày hôm trước.
+function mmLocalDateString(date=new Date()){
+ const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
+ return `${y}-${m}-${d}`;
+}
+function mmGetBusinessDate(date=new Date()){
+ const today=mmLocalDateString(date);
+ // Ngày làm việc đổi lúc 08:00; trước 08:00 vẫn thuộc ca bắt đầu từ hôm trước.
+ return date.getHours()<8?addDaysToDate(today,-1):today;
+}
+let mmLastAutoBusinessDate=mmGetBusinessDate();
+function mmApplyAutomaticDate(force=false){
+ const next=mmGetBusinessDate();
+ if(next===mmLastAutoBusinessDate&&!force)return;
+ const previous=mmLastAutoBusinessDate;
+ ['summaryDate','attendanceDate','otDate','otExportFromDate','otExportToDate','otFilterDate'].forEach(id=>{
+  const el=$(id);
+  if(!el)return;
+  // Chỉ tự đổi các ô đang theo ngày hệ thống; không ghi đè ngày người dùng đã chọn thủ công.
+  if(!el.value||el.value===previous)el.value=next;
+ });
+ mmLastAutoBusinessDate=next;
+ // Làm mới dữ liệu hiển thị theo ngày mới, giữ nguyên ngày đã chọn thủ công.
+ if($('attendanceDate').value===next){
+  attendanceDraft=new Map();
+  setAttendanceDraftForDate(next);
+  renderAttendance();
+ }
+ if($('summaryDate').value===next)renderDashboard();
+ if($('otDate')?.value===next)renderOvertime();
+}
+const attendanceBusinessDate=mmGetBusinessDate();
 $('summaryDate').value=attendanceBusinessDate;
 $('attendanceDate').value=attendanceBusinessDate;
 if($('otDate'))$('otDate').value=attendanceBusinessDate;
 if($('otExportFromDate'))$('otExportFromDate').value=attendanceBusinessDate;
 if($('otExportToDate'))$('otExportToDate').value=attendanceBusinessDate;
+if($('otFilterDate'))$('otFilterDate').value=attendanceBusinessDate;
+// Tự cập nhật khi qua 08:00 kể cả khi website vẫn mở; kiểm tra lại khi quay về tab.
+setInterval(()=>mmApplyAutomaticDate(),30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mmApplyAutomaticDate(true)});
+window.addEventListener('focus',()=>mmApplyAutomaticDate(true));
 
 
 // Cho phép kéo rộng/thu hẹp riêng 12 cột giờ trong bảng tiêu chuẩn OT.
