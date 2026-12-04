@@ -1773,14 +1773,33 @@ $('saveAttendance').onclick=async()=>{
  syncVisibleAttendanceDraft();
  const date=$('attendanceDate').value;if(!date){alert('Vui lòng chọn ngày điểm danh.');return}
  const payload=[...attendanceDraft.entries()].map(([employee_id,status])=>({employee_id,attendance_date:date,status,shift:attendanceShift}));
- if(!payload.length){alert('Chưa chọn trạng thái cho nhân viên nào.');return}
+ // Các bản ghi đã lưu nhưng đã bị hủy khỏi bản nháp phải được xóa khỏi Supabase.
+ const draftIds=new Set(payload.map(x=>String(x.employee_id)));
+ const removedIds=[...new Set(attendanceRecords
+  .filter(x=>x.date===date&&!draftIds.has(String(x.employee_id)))
+  .map(x=>String(x.employee_id)))];
+ if(!payload.length&&!removedIds.length){alert('Chưa có thay đổi điểm danh để lưu.');return}
  const saveButton=$('saveAttendance');saveButton.disabled=true;saveButton.textContent='Đang lưu...';
- const shiftUpdate=await client.from('employee_attendance').update({shift:attendanceShift}).eq('attendance_date',date);
- if(shiftUpdate.error){saveButton.disabled=false;saveButton.textContent='Lưu điểm danh';alert('Không cập nhật được ca cho ngày này: '+shiftUpdate.error.message);return}
- const {error}=await client.from('employee_attendance').upsert(payload,{onConflict:'employee_id,attendance_date'});
- saveButton.disabled=false;saveButton.textContent='Lưu điểm danh';
- if(error){alert('Không lưu được điểm danh: '+error.message);return}
- await loadAll();alert(`Đã lưu trạng thái cho ${payload.length} nhân viên.`);
+ try{
+  if(removedIds.length){
+   const {error:deleteError}=await client.from('employee_attendance')
+    .delete().eq('attendance_date',date).in('employee_id',removedIds);
+   if(deleteError)throw new Error('Không thể lưu thao tác hủy điểm danh: '+deleteError.message);
+  }
+  if(payload.length){
+   const {error:upsertError}=await client.from('employee_attendance')
+    .upsert(payload,{onConflict:'employee_id,attendance_date'});
+   if(upsertError)throw new Error('Không lưu được điểm danh: '+upsertError.message);
+  }
+  const {error:shiftError}=await client.from('employee_attendance').update({shift:attendanceShift}).eq('attendance_date',date);
+  if(shiftError)throw new Error('Không cập nhật được ca cho ngày này: '+shiftError.message);
+  await loadAll();
+  alert(`Đã lưu ${payload.length} nhân viên và hủy ${removedIds.length} bản ghi điểm danh cho ngày ${date}.`);
+ }catch(error){
+  alert(error.message||'Lưu điểm danh thất bại.');
+ }finally{
+  saveButton.disabled=false;saveButton.textContent='Lưu điểm danh';
+ }
 };
 $('attendanceDate').onchange=()=>{$('attendanceBody').innerHTML='';attendanceDraft=new Map();$('attendanceQuickMessage').classList.add('hidden');setAttendanceDraftForDate($('attendanceDate').value);updateAttendanceShiftInfo();renderAttendance()};
 $('attendanceTeamFilter').onchange=()=>{syncVisibleAttendanceDraft();renderAttendance()};
