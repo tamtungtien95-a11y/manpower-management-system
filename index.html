@@ -16,7 +16,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%231e3a5f%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2238%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22%3EM%3C/text%3E%3C/svg%3E">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quản lý nhân lực</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(s);"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
@@ -794,9 +794,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 // DÁN Project URL và Publishable/anon key của Supabase vào hai dòng bên dưới.
 const SUPABASE_URL = "https://juifxigovxddvmbwquyf.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_alUSkneRYMVrZUnCmetIVQ_GK2PzWjh";
-const client = (window.supabase && typeof window.supabase.createClient==='function')
- ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
- : null;
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 let employees = [], allEmployees = [], reports = [], attendanceRecords = [], attendanceExcelRows = [], overtimeRecords = [], otStandards = [], attendanceDraft = new Map(), editingOtId = null, otDraft = new Map();
 const selectedAttendanceEmployees = new Set();
@@ -1369,7 +1367,6 @@ function loginIdentityToEmail(value){
  return v.includes('@')?v:(/^\\d{4,20}$/.test(v)?`${v}@mm.local`:v);
 }
 $('loginBtn').onclick=async()=>{
- if(!client?.auth){message('loginMsg','Không tải được thư viện kết nối Supabase. Kiểm tra Internet hoặc chặn CDN, sau đó tải lại trang.');return}
  const b=$('loginBtn'), identity=loginIdentityToEmail($('email').value);
  if(!identity){message('loginMsg','Nhập mã nhân viên hoặc email đăng nhập.');return}
  setBusy(b,true,'Đăng nhập');
@@ -1458,16 +1455,8 @@ $('accountListBody').addEventListener('click',async ev=>{
  message('roleAdminMsg',data||'Đã cập nhật trạng thái tài khoản.');
  await loadAccountList();
 });
-if(client?.auth){
- client.auth.onAuthStateChange((_event,session)=>{showSession(session)});
- client.auth.getSession().then(({data})=>showSession(data.session)).catch(err=>{
-  console.error('Không kiểm tra được phiên đăng nhập:',err);
-  message('loginMsg','Không kết nối được Supabase. Vui lòng tải lại trang.');
- });
-}else{
- console.error('Supabase JS CDN chưa tải được.');
- message('loginMsg','Không tải được thư viện kết nối Supabase. Kiểm tra Internet hoặc CDN rồi tải lại trang.');
-}
+client.auth.onAuthStateChange((_event,session)=>{showSession(session)});
+client.auth.getSession().then(({data})=>showSession(data.session));
 // ===== QUAN LY NHOM NHAN VIEN =====
 function toggleEmployeeGroupManager(){
  const panel=$('groupManagerPanel');panel.classList.toggle('hidden');
