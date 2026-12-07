@@ -2659,7 +2659,8 @@ async function exportOtStandardsExcel(){
    cell.alignment={vertical:'middle',horizontal:'left'};
    cell.border=border;
   });
-  row.getCell(3).numFmt='0.##';
+  row.getCell(3).numFmt='General';
+  row.getCell(3).alignment={vertical:'middle',horizontal:'right'};
  });
  const summaryTotal=summaryWs.addRow(['Tổng cộng','',Number(summaryRows.reduce((sum,item)=>sum+item.total,0).toFixed(2))]);
  summaryTotal.eachCell(cell=>{
@@ -2667,7 +2668,8 @@ async function exportOtStandardsExcel(){
   cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EFDA'}};
   cell.border=border;
  });
- summaryTotal.getCell(3).numFmt='0.##';
+ summaryTotal.getCell(3).numFmt='General';
+ summaryTotal.getCell(3).alignment={vertical:'middle',horizontal:'right'};
 
  wb.xlsx.writeBuffer().then(buf=>{
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
