@@ -2638,12 +2638,13 @@ async function exportOtStandardsExcel(){
  );
  const summaryWs=wb.addWorksheet('Tong OT nhan vien');
  summaryWs.views=[{showGridLines:false}];
- summaryWs.columns=[{header:'Họ và tên',key:'name',width:30},{header:'Nhóm',key:'team',width:18},{header:'OT',key:'ot',width:14}];
+ summaryWs.columns=[{header:'Họ và tên',key:'name',width:34},{header:'Nhóm',key:'team',width:20},{header:'OT',key:'ot',width:14}];
  summaryWs.mergeCells('A1:C1');
- summaryWs.getCell('A1').value=`TỔNG SỐ GIỜ OT THEO NHÂN VIÊN (${from} đến ${to}) – KHÔNG BAO GỒM SEVT`;
- summaryWs.getCell('A1').font={name:'Times New Roman',size:14,bold:true,color:{argb:'FF17365D'}};
- summaryWs.getCell('A1').alignment={horizontal:'left',vertical:'middle'};
- summaryWs.getRow(1).height=28;
+ const displayDate=value=>{const parts=String(value||'').split('-');return parts.length===3?`${parts[2]}/${parts[1]}/${parts[0]}`:String(value||'');};
+ summaryWs.getCell('A1').value=`TỔNG SỐ GIỜ OT THEO NHÂN VIÊN\nTừ ngày ${displayDate(from)} đến ngày ${displayDate(to)} (Không bao gồm SEVT)`;
+ summaryWs.getCell('A1').font={name:'Times New Roman',size:13,bold:true,color:{argb:'FF17365D'}};
+ summaryWs.getCell('A1').alignment={horizontal:'left',vertical:'middle',wrapText:true};
+ summaryWs.getRow(1).height=42;
  const summaryHeader=summaryWs.getRow(2);
  ['Họ và tên','Nhóm','OT'].forEach((value,index)=>{
   const cell=summaryHeader.getCell(index+1);cell.value=value;
@@ -2652,7 +2653,7 @@ async function exportOtStandardsExcel(){
   cell.alignment=center;cell.border=border;
  });
  summaryRows.forEach(item=>{
-  const row=summaryWs.addRow([item.name,item.team,fmt(item.total)]);
+  const row=summaryWs.addRow([item.name,item.team,Number(item.total.toFixed(2))]);
   row.eachCell(cell=>{
    cell.font={name:'Times New Roman',size:12};
    cell.alignment={vertical:'middle',horizontal:'left'};
@@ -2660,7 +2661,7 @@ async function exportOtStandardsExcel(){
   });
   row.getCell(3).numFmt='0.##';
  });
- const summaryTotal=summaryWs.addRow(['Tổng cộng','',fmt(summaryRows.reduce((sum,item)=>sum+item.total,0))]);
+ const summaryTotal=summaryWs.addRow(['Tổng cộng','',Number(summaryRows.reduce((sum,item)=>sum+item.total,0).toFixed(2))]);
  summaryTotal.eachCell(cell=>{
   cell.font={name:'Times New Roman',size:12,bold:true};
   cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EFDA'}};
