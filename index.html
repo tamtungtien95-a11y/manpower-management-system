@@ -16,7 +16,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%231e3a5f%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2238%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22%3EM%3C/text%3E%3C/svg%3E">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quản lý nhân lực</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(s);"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
@@ -794,7 +794,9 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 // DÁN Project URL và Publishable/anon key của Supabase vào hai dòng bên dưới.
 const SUPABASE_URL = "https://juifxigovxddvmbwquyf.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_alUSkneRYMVrZUnCmetIVQ_GK2PzWjh";
-const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const client = (window.supabase && typeof window.supabase.createClient==='function')
+ ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+ : null;
 const $ = id => document.getElementById(id);
 let employees = [], allEmployees = [], reports = [], attendanceRecords = [], attendanceExcelRows = [], overtimeRecords = [], otStandards = [], attendanceDraft = new Map(), editingOtId = null, otDraft = new Map();
 const selectedAttendanceEmployees = new Set();
@@ -1367,6 +1369,7 @@ function loginIdentityToEmail(value){
  return v.includes('@')?v:(/^\\d{4,20}$/.test(v)?`${v}@mm.local`:v);
 }
 $('loginBtn').onclick=async()=>{
+ if(!client?.auth){message('loginMsg','Không tải được thư viện kết nối Supabase. Kiểm tra Internet hoặc chặn CDN, sau đó tải lại trang.');return}
  const b=$('loginBtn'), identity=loginIdentityToEmail($('email').value);
  if(!identity){message('loginMsg','Nhập mã nhân viên hoặc email đăng nhập.');return}
  setBusy(b,true,'Đăng nhập');
@@ -1455,8 +1458,16 @@ $('accountListBody').addEventListener('click',async ev=>{
  message('roleAdminMsg',data||'Đã cập nhật trạng thái tài khoản.');
  await loadAccountList();
 });
-client.auth.onAuthStateChange((_event,session)=>{showSession(session)});
-client.auth.getSession().then(({data})=>showSession(data.session));
+if(client?.auth){
+ client.auth.onAuthStateChange((_event,session)=>{showSession(session)});
+ client.auth.getSession().then(({data})=>showSession(data.session)).catch(err=>{
+  console.error('Không kiểm tra được phiên đăng nhập:',err);
+  message('loginMsg','Không kết nối được Supabase. Vui lòng tải lại trang.');
+ });
+}else{
+ console.error('Supabase JS CDN chưa tải được.');
+ message('loginMsg','Không tải được thư viện kết nối Supabase. Kiểm tra Internet hoặc CDN rồi tải lại trang.');
+}
 // ===== QUAN LY NHOM NHAN VIEN =====
 function toggleEmployeeGroupManager(){
  const panel=$('groupManagerPanel');panel.classList.toggle('hidden');
@@ -2606,6 +2617,56 @@ async function exportOtStandardsExcel(){
   ws.getCell(detailHeaderRow+1,1).value='Không có nhân viên đăng ký OT trong khoảng ngày này';
   ws.getCell(detailHeaderRow+1,1).font={italic:true,color:{argb:'FF64748B'}};
  }
+
+
+ // Sheet 2: tổng số giờ OT theo từng nhân viên trong khoảng ngày đã chọn.
+ // Không đưa dữ liệu nhóm SEVT vào bảng tổng hợp.
+ const employeeOtTotals=new Map();
+ detailRecords.filter(record=>record.team!=='SEVT').forEach(record=>{
+  const key=[record.code,record.name,record.team].join('|');
+  const current=employeeOtTotals.get(key)||{
+   code:record.code,name:record.name,team:record.team,total:0
+  };
+  current.total+=Number(normalizeOtHour(record.hours)||0);
+  employeeOtTotals.set(key,current);
+ });
+ const summaryRows=[...employeeOtTotals.values()].sort((a,b)=>
+  (groupOrderForDetails.indexOf(a.team)<0?groupOrderForDetails.length:groupOrderForDetails.indexOf(a.team))-
+  (groupOrderForDetails.indexOf(b.team)<0?groupOrderForDetails.length:groupOrderForDetails.indexOf(b.team))||
+  a.name.localeCompare(b.name,'vi',{sensitivity:'base'})||
+  a.code.localeCompare(b.code,'en',{numeric:true})
+ );
+ const summaryWs=wb.addWorksheet('Tong OT nhan vien');
+ summaryWs.views=[{showGridLines:false}];
+ summaryWs.columns=[{header:'Họ và tên',key:'name',width:30},{header:'Nhóm',key:'team',width:18},{header:'OT',key:'ot',width:14}];
+ summaryWs.mergeCells('A1:C1');
+ summaryWs.getCell('A1').value=`TỔNG SỐ GIỜ OT THEO NHÂN VIÊN (${from} đến ${to}) – KHÔNG BAO GỒM SEVT`;
+ summaryWs.getCell('A1').font={name:'Times New Roman',size:14,bold:true,color:{argb:'FF17365D'}};
+ summaryWs.getCell('A1').alignment={horizontal:'left',vertical:'middle'};
+ summaryWs.getRow(1).height=28;
+ const summaryHeader=summaryWs.getRow(2);
+ ['Họ và tên','Nhóm','OT'].forEach((value,index)=>{
+  const cell=summaryHeader.getCell(index+1);cell.value=value;
+  cell.font={name:'Times New Roman',size:12,bold:true,color:{argb:'FFFFFFFF'}};
+  cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF17365D'}};
+  cell.alignment=center;cell.border=border;
+ });
+ summaryRows.forEach(item=>{
+  const row=summaryWs.addRow([item.name,item.team,fmt(item.total)]);
+  row.eachCell(cell=>{
+   cell.font={name:'Times New Roman',size:12};
+   cell.alignment={vertical:'middle',horizontal:'left'};
+   cell.border=border;
+  });
+  row.getCell(3).numFmt='0.##';
+ });
+ const summaryTotal=summaryWs.addRow(['Tổng cộng','',fmt(summaryRows.reduce((sum,item)=>sum+item.total,0))]);
+ summaryTotal.eachCell(cell=>{
+  cell.font={name:'Times New Roman',size:12,bold:true};
+  cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EFDA'}};
+  cell.border=border;
+ });
+ summaryTotal.getCell(3).numFmt='0.##';
 
  wb.xlsx.writeBuffer().then(buf=>{
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
