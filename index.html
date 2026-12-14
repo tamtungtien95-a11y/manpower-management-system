@@ -621,6 +621,26 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <!-- MM-AUTO-GROUP-ORDER-AND-AZ-DISPLAY-EXPORT-v1 -->
 <!-- MM-ATTENDANCE-REMOVE-REASON-COLUMN-INPUT-v1 -->
 <!-- MM-OT-AUTOSELECT-MOVE-TOP-AZ-NO-CHECKBOX-v1 -->\n<!-- MM-DASHBOARD-ACTIVE-EMPLOYEE-COUNT-SYNC-v1 -->
+
+<style id="otSplitReportResponsiveStyles">
+.ot-split-report-table{border-collapse:separate!important;border-spacing:0!important;width:100%!important}
+.ot-split-report-table th,.ot-split-report-table td{border:1px solid #d7dee8;padding:7px 5px;text-align:center}
+@media(max-width:650px){
+ #otStandardReportPanel .ot-report-section .scroll{overflow:visible!important}
+ #otStandardReportPanel .ot-split-report-table{min-width:0!important;width:100%!important;display:block}
+ #otStandardReportPanel .ot-split-report-table thead{display:none}
+ #otStandardReportPanel .ot-split-report-table tbody{display:block;width:100%}
+ #otStandardReportPanel .ot-split-report-table tbody tr:not(.ot-report-total){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;background:#f8fafc;border:1px solid #dbe2ea;border-radius:10px;padding:9px;margin:0 0 10px}
+ #otStandardReportPanel .ot-split-report-table tbody tr:not(.ot-report-total) td{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:#fff;border-radius:7px;padding:7px 3px;min-width:0;font-size:13px}
+ #otStandardReportPanel .ot-split-report-table tbody tr:not(.ot-report-total) td:first-child{grid-column:1/-1;align-items:flex-start;background:transparent;font-size:15px;padding:2px 3px}
+ #otStandardReportPanel .ot-split-report-table tbody tr:not(.ot-report-total) td:not(:first-child)::before{content:attr(data-label);font-size:11px;color:#64748b;font-weight:600}
+ #otStandardReportPanel .ot-split-report-table .ot-standard-input{width:100%!important;max-width:70px;min-width:0!important;box-sizing:border-box;height:36px;font-size:16px!important}
+ #otStandardReportPanel .ot-split-report-table tbody tr.ot-report-total{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:9px;border-radius:9px;background:#e9eef5!important}
+ #otStandardReportPanel .ot-split-report-table tbody tr.ot-report-total td{border:0;padding:6px 2px;font-size:12px}
+ #otStandardReportPanel .ot-split-report-table tbody tr.ot-report-total td:first-child{grid-column:1/-1;text-align:left;font-weight:700}
+ #otStandardReportPanel .ot-split-report-table tbody tr.ot-report-total td:not(:first-child)::before{content:attr(data-label);display:block;color:#64748b;font-size:10px}
+}
+</style>
 </head>
 <body>
 <header><div><h1>HỆ THỐNG QUẢN LÝ NHÂN LỰC</h1><p>Quản lý nhân viên theo nhóm Kitting / Shipment / Shift LD / Item</p></div><div id="userArea"></div></header>
@@ -801,7 +821,10 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 
 
  </div>
- <div class="panel">
+ <div class="toolbar" style="display:flex;justify-content:flex-end;margin:0 0 8px;">
+  <button type="button" id="toggleOtStandardReport" class="gray" aria-expanded="true" aria-controls="otStandardReportPanel">Ẩn báo cáo tiêu chuẩn</button>
+ </div>
+ <div class="panel" id="otStandardReportPanel">
   <h3>BÁO CÁO TIÊU CHUẨN OT CA C</h3>
   <p class="note">Nhập tiêu chuẩn theo ngày cho từng nhóm. Thực tế được tính tự động từ các đăng ký OT đã lưu.</p>
   <div class="toolbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
@@ -812,22 +835,18 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
    </div>
   </div>
   
-  <div class="scroll">
-   <table id="otStandardTable" style="min-width:1500px;width:1500px;table-layout:fixed;border-collapse:collapse;text-align:center"><colgroup><col style="width:130px"><col style="width:78px"><col style="width:78px"><col style="width:78px"><col style="width:78px"><col style="width:78px"><col style="width:78px"><col style="width:95px"><col style="width:78px"><col style="width:78px"><col style="width:78px"><col style="width:78px"><col style="width:78px"><col style="width:78px"><col style="width:95px"><col style="width:75px"></colgroup>
-    <thead>
-     <tr>
-      <th rowspan="2">Nhóm</th>
-      <th colspan="6" style="background:#e2efda">Tiêu Chuẩn</th>
-      <th rowspan="2" style="background:#e2efda">Tổng giờ OT</th>
-      <th colspan="6" style="background:#f8cbad">Thực Tế</th>
-      <th rowspan="2" style="background:#f8cbad">Tổng giờ OT</th>
-      <th rowspan="2" style="background:#fff200">GAP</th>
-     </tr>
-     <tr>
-<th style="background:#e2efda">1</th><th style="background:#e2efda">1.4</th><th style="background:#e2efda">1.5</th><th style="background:#e2efda">2</th><th style="background:#e2efda">2.5</th><th style="background:#e2efda">3</th> <th style="background:#f8cbad">1</th><th style="background:#f8cbad">1.4</th><th style="background:#f8cbad">1.5</th><th style="background:#f8cbad">2</th><th style="background:#f8cbad">2.5</th><th style="background:#f8cbad">3</th></tr>
-    </thead><tbody id="otStandardBody"></tbody>
-   </table>
-  </div>
+  <section class="ot-report-section ot-standard-section">
+   <h4 style="margin:8px 0;background:#e2efda;padding:10px;border-radius:8px">1. TIÊU CHUẨN</h4>
+   <div class="scroll"><table id="otStandardTable" class="ot-split-report-table" style="width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse;text-align:center">
+    <thead><tr><th>Nhóm</th><th>1</th><th>1.4</th><th>1.5</th><th>2</th><th>2.5</th><th>3</th><th>Tổng giờ OT</th></tr></thead><tbody id="otStandardBody"></tbody>
+   </table></div>
+  </section>
+  <section class="ot-report-section ot-actual-section" style="margin-top:18px">
+   <h4 style="margin:8px 0;background:#f8cbad;padding:10px;border-radius:8px">2. THỰC TẾ</h4>
+   <div class="scroll"><table id="otActualTable" class="ot-split-report-table" style="width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse;text-align:center">
+    <thead><tr><th>Nhóm</th><th>1</th><th>1.4</th><th>1.5</th><th>2</th><th>2.5</th><th>3</th><th>Tổng giờ OT</th><th>GAP</th></tr></thead><tbody id="otActualBody"></tbody>
+   </table></div>
+  </section>
   <p class="note">GAP = Tổng giờ OT thực tế − Tổng giờ OT tiêu chuẩn. Các mức 1h, 1.4h, 1.5h, 2h, 2.5h, 3h, 4h và 5h được thống kê riêng theo từng nhóm.</p>
  </div>
  <div class="panel">
@@ -2256,14 +2275,19 @@ function renderOtStandards(){
  const totalActHours=rows.reduce((s,r)=>s+r.actualHours,0);
  const fmt=n=>Number(n.toFixed(2)).toLocaleString('vi-VN');
  $('otStandardBody').innerHTML=rows.map(r=>`<tr>
-  <td><b>${safe(r.team)}</b></td>
-  ${r.standard.map((v,i)=>`<td><input class="ot-standard-input" type="number" min="0" step="1" data-team="${safe(r.team)}" data-hour="${OT_REPORT_HOURS[i]}" value="${v}" style="width:58px;text-align:center;padding:5px"></td>`).join('')}
-  <td><b>${fmt(r.standardHours)}</b></td>
-  ${r.actual.map(v=>`<td>${v||''}</td>`).join('')}
-  <td><b>${fmt(r.actualHours)}</b></td><td style="background:#fffbd1;color:${r.gap<0?'#dc2626':'#111'}"><b>${fmt(r.gap)}</b></td>
- </tr>`).join('')+`<tr style="font-weight:bold;background:#f1f5f9">
-  <td>Total</td>${totalStd.map(v=>`<td>${v||''}</td>`).join('')}<td>${fmt(totalStdHours)}</td>
-  ${totalAct.map(v=>`<td>${v||''}</td>`).join('')}<td>${fmt(totalActHours)}</td><td>${fmt(totalActHours-totalStdHours)}</td>
+  <td data-label="Nhóm"><b>${safe(r.team)}</b></td>
+  ${r.standard.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ"><input class="ot-standard-input" type="number" min="0" step="1" data-team="${safe(r.team)}" data-hour="${OT_REPORT_HOURS[i]}" value="${v}" style="width:58px;text-align:center;padding:5px"></td>`).join('')}
+  <td data-label="Tổng giờ OT"><b>${fmt(r.standardHours)}</b></td>
+ </tr>`).join('')+`<tr class="ot-report-total" style="font-weight:bold;background:#f1f5f9">
+  <td data-label="Nhóm">Total</td>${totalStd.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ">${v||''}</td>`).join('')}<td data-label="Tổng giờ OT">${fmt(totalStdHours)}</td>
+ </tr>`;
+ $('otActualBody').innerHTML=rows.map(r=>`<tr>
+  <td data-label="Nhóm"><b>${safe(r.team)}</b></td>
+  ${r.actual.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ">${v||''}</td>`).join('')}
+  <td data-label="Tổng giờ OT"><b>${fmt(r.actualHours)}</b></td>
+  <td data-label="GAP" style="background:#fffbd1;color:${r.gap<0?'#dc2626':'#111'}"><b>${fmt(r.gap)}</b></td>
+ </tr>`).join('')+`<tr class="ot-report-total" style="font-weight:bold;background:#f1f5f9">
+  <td data-label="Nhóm">Total</td>${totalAct.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ">${v||''}</td>`).join('')}<td data-label="Tổng giờ OT">${fmt(totalActHours)}</td><td data-label="GAP">${fmt(totalActHours-totalStdHours)}</td>
  </tr>`;
 }
 $('saveOtStandards').onclick=async()=>{
@@ -3215,6 +3239,26 @@ setInterval(()=>mmApplyAutomaticDate(),30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)mmApplyAutomaticDate(true)});
 window.addEventListener('focus',()=>mmApplyAutomaticDate(true));
 
+
+// Ẩn/hiện khu vực báo cáo tiêu chuẩn OT; không xóa dữ liệu hoặc ảnh hưởng tính toán.
+(function initOtStandardReportToggle(){
+ const button=document.getElementById('toggleOtStandardReport');
+ const panel=document.getElementById('otStandardReportPanel');
+ if(!button||!panel)return;
+ const key='mmOtStandardReportHidden_v1';
+ let hidden=false;
+ try{hidden=localStorage.getItem(key)==='1';}catch(_){}
+ function apply(){
+  panel.hidden=hidden;
+  button.textContent=hidden?'Hiện báo cáo tiêu chuẩn':'Ẩn báo cáo tiêu chuẩn';
+  button.setAttribute('aria-expanded',String(!hidden));
+ }
+ button.addEventListener('click',()=>{
+  hidden=!hidden;apply();
+  try{localStorage.setItem(key,hidden?'1':'0');}catch(_){}
+ });
+ apply();
+})();
 
 // Cho phép kéo rộng/thu hẹp riêng 12 cột giờ trong bảng tiêu chuẩn OT.
 (function enableOtHourColumnResize(){
