@@ -2160,12 +2160,12 @@ function updateAttendanceHeaderSelectAll(){
   doneHeader.indeterminate=doneChecked>0&&doneChecked<doneBoxes.length;
  }
 }
-function attendanceRowHtml(e,i,current,date){
+function attendanceRowHtml(e,i,current,date,showConfirm=true){
  const saved=attendanceRecords.find(x=>x.date===date&&String(x.employee_id)===String(e.id));
  const markLabel=saved?(saved.status===current?'<span class="attendance-saved-label">✓ Đã lưu</span>':'<span class="attendance-unsaved-label">Chưa lưu thay đổi</span>'):(current?'<span class="attendance-unsaved-label">Chưa lưu</span>':'');
  const checked=selectedAttendanceEmployees.has(String(e.id))?'checked':'';
  const cancelButton=current?`<button type="button" class="cancel-one-attendance" data-employee-id="${e.id}" style="padding:5px 10px">Hủy</button>`:'';
- return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}<button type="button" class="save-one-attendance" data-employee-id="${e.id}" ${current?'':'disabled'}>Xác nhận</button></td><td>${cancelButton}</td></tr>`;
+ return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}${showConfirm?`<button type="button" class="save-one-attendance" data-employee-id="${e.id}" ${current?'':'disabled'}>Xác nhận</button>`:''}</td><td>${cancelButton}</td></tr>`;
 }
 function renderAttendance(){
  updateAttendanceShiftButtons();
@@ -2181,7 +2181,7 @@ function renderAttendance(){
  const pending=filtered.filter(e=>!savedIds.has(String(e.id)));
  const done=filtered.filter(e=>savedIds.has(String(e.id)));
  $('attendanceBody').innerHTML=pending.map((e,i)=>attendanceRowHtml(e,i,attendanceDraft.get(String(e.id))||'',date)).join('')||'<tr><td colspan="6">Không có nhân viên chưa điểm danh</td></tr>';
- $('attendanceDoneBody').innerHTML=done.map((e,i)=>attendanceRowHtml(e,i,attendanceDraft.get(String(e.id))||savedForDate.find(x=>String(x.employee_id)===String(e.id))?.status||'',date)).join('')||'<tr><td colspan="6">Chưa có nhân viên được điểm danh</td></tr>';
+ $('attendanceDoneBody').innerHTML=done.map((e,i)=>attendanceRowHtml(e,i,attendanceDraft.get(String(e.id))||savedForDate.find(x=>String(x.employee_id)===String(e.id))?.status||'',date,false)).join('')||'<tr><td colspan="6">Chưa có nhân viên được điểm danh</td></tr>';
  $('attendanceDoneCount').textContent=done.length;
  const values=savedForDate.map(x=>({employee_id:x.employee_id,status:x.status}));
  $('attWorkCount').textContent=values.filter(x=>x.status==='Đi Làm').length;
