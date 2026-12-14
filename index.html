@@ -542,6 +542,77 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #employees table tbody td[colspan]{grid-column:1/-1!important;text-align:center;padding:14px!important}
 }
 
+
+/* V46: tối ưu tab OT trên điện thoại, chỉ đổi cách trình bày ở màn hình nhỏ */
+@media(max-width:650px){
+ #overtime .panel{padding:12px;margin-bottom:11px}
+ #overtime .toolbar{align-items:stretch!important;gap:10px!important}
+ #overtime .toolbar > *, #overtime .actions > *{max-width:100%;min-width:0}
+ #overtime input[type="date"], #overtime select, #overtime input:not([type="checkbox"]){width:100%!important;max-width:100%!important;min-width:0!important}
+ #overtime button{min-height:42px}
+ #overtime .toolbar .actions{width:100%;display:grid!important;grid-template-columns:1fr!important;gap:8px!important}
+ #overtime #otExportFromDate,#overtime #otExportToDate{width:100%!important}
+ #overtime #otStandardTable{min-width:900px!important;width:900px!important}
+ #overtime .scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #overtime #otStandardTable th,#overtime #otStandardTable td{padding:7px 5px;font-size:12px}
+ #overtime #otStandardTable .ot-standard-input{width:48px!important;min-width:48px!important;padding:7px 3px!important}
+ #overtime #otStandardTable{margin-top:8px}
+ #overtime .ot-standard-mobile-note{display:block}
+ #overtime #otBody tr.ot-employee-row{
+   display:grid!important;grid-template-columns:38px minmax(0,1fr) minmax(0,1fr);
+   gap:7px 9px;padding:12px;margin:10px 0;border:1px solid #dbe3ee;border-radius:12px;
+   background:#fff;box-shadow:0 1px 3px #0f172a0d;
+ }
+ #overtime #otBody tr.ot-employee-row td{
+   display:flex!important;align-items:center;justify-content:flex-start;gap:6px;
+   min-width:0;padding:2px 0;border:0;font-size:13px;overflow-wrap:anywhere;
+ }
+ #overtime #otBody tr.ot-employee-row td:before{
+   content:attr(data-label);font-size:10px;font-weight:700;color:#64748b;
+   text-transform:uppercase;display:block;line-height:1.2;
+ }
+ #overtime #otBody tr.ot-employee-row td:nth-child(1){
+   grid-column:1;grid-row:1 / span 2;justify-content:center;align-items:flex-start;padding-top:4px;
+ }
+ #overtime #otBody tr.ot-employee-row td:nth-child(1):before{content:""}
+ #overtime #otBody tr.ot-employee-row td:nth-child(2){display:none!important}
+ #overtime #otBody tr.ot-employee-row td:nth-child(3){grid-column:2 / 4;grid-row:1;font-weight:700}
+ #overtime #otBody tr.ot-employee-row td:nth-child(4){grid-column:2 / 4;grid-row:2;font-size:15px;font-weight:700;color:#17365d}
+ #overtime #otBody tr.ot-employee-row td:nth-child(5){grid-column:2;grid-row:3}
+ #overtime #otBody tr.ot-employee-row td:nth-child(6){grid-column:3;grid-row:3}
+ #overtime #otBody tr.ot-employee-row td:nth-child(7){grid-column:2 / 4;grid-row:4;display:grid!important;grid-template-columns:75px minmax(0,1fr)}
+ #overtime #otBody tr.ot-employee-row td:nth-child(8){grid-column:2 / 4;grid-row:5;display:grid!important;grid-template-columns:75px minmax(0,1fr)}
+ #overtime #otBody tr.ot-employee-row td:nth-child(7):before,
+ #overtime #otBody tr.ot-employee-row td:nth-child(8):before{font-size:11px}
+ #overtime #otBody tr.ot-employee-row td:nth-child(7) select,
+ #overtime #otBody tr.ot-employee-row td:nth-child(8) select{width:100%!important;min-width:0!important}
+ #overtime #otBody tr.ot-employee-row td:nth-child(9){grid-column:2 / 4;grid-row:6}
+ #overtime #otBody tr.ot-employee-row td:nth-child(10){grid-column:2 / 4;grid-row:7}
+ #overtime #otBody tr.ot-employee-row td:nth-child(10) button{width:100%}
+ #overtime .scroll:has(#otBody) table{min-width:0!important;width:100%!important}
+ #overtime .scroll:has(#otBody) thead{display:none}
+ #overtime #otMultiTable{min-width:0!important;width:100%!important}
+ #overtime #otMultiTable thead{display:none}
+ #overtime #otMultiBody tr.ot-multiday-row{
+   display:grid!important;grid-template-columns:1fr 1fr;gap:7px 10px;
+   padding:11px;margin:9px 0;border:1px solid #dbe3ee;border-radius:11px;background:#fff;
+ }
+ #overtime #otMultiBody tr.ot-multiday-row td{
+   display:flex!important;flex-direction:column;gap:3px;padding:2px;border:0;
+   font-size:13px;min-width:0;overflow-wrap:anywhere;
+ }
+ #overtime #otMultiBody tr.ot-multiday-row td:before{
+   content:attr(data-label);font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;
+ }
+ #overtime #otMultiBody tr.ot-multiday-row td:nth-child(4){font-weight:700;color:#17365d}
+ #overtime #otMultiSummary{padding:9px;background:#eff6ff;border-radius:8px}
+ #overtime #otSelectedCount{display:block;width:100%;padding:8px;background:#eff6ff;border-radius:8px}
+ #overtime #otQuickHours{width:100%!important}
+ #overtime #otSaveAll{width:100%;min-height:46px}
+ #overtime #otMultiDayPanel .toolbar{display:grid!important;grid-template-columns:1fr!important}
+ #overtime #otMultiDayPanel .toolbar > *{width:100%!important}
+}
+
 </style>
 <!-- MM-DASHBOARD-ACTIVE-EMPLOYEE-COUNT-SYNC-v1 -->
 <!-- MM-DASHBOARD-ALL-METRIC-CARDS-CLICKABLE-v2 -->
@@ -2824,12 +2895,12 @@ function renderOvertime(){
   const saved=latestOtRecordForEmployee(d,x.id);
   const currentHours=Object.prototype.hasOwnProperty.call(v,'hours')?v.hours:(saved?.hours||'');
   const hoursOptions=['','1','1.4','1.5','2','2.5','3','4','5'].map(h=>`<option value="${h}" ${h?(sameOtHour(currentHours,h)?'selected':''):(!currentHours?'selected':'')}>${h||'-- Chọn giờ --'}</option>`).join('');
-  return `<tr>
-   <td><input type="checkbox" aria-label="Chọn ${safe(x.full_name)}" ${v.selected?'checked':''} onchange="setOtSelected('${x.id}',this.checked)" style="width:auto"></td><td>${i+1}</td><td>${safe(x.employee_code)}</td><td>${safe(x.full_name)}</td><td>${safe(x.position||'')}</td><td>${teamTag(x.team)}</td>
-   <td><select onchange="setOtField('${x.id}','hours',this.value)">${hoursOptions}</select></td>
-   <td><select onchange="setOtField('${x.id}','note',this.value)"><option value="" ${!v.note?'selected':''}>-- Chọn ghi chú --</option><option value="KHSX" ${v.note==='KHSX'?'selected':''}>KHSX</option><option value="Vượt OT" ${v.note==='Vượt OT'?'selected':''}>Vượt OT</option></select></td>
-   <td>${saved?'<span class="tag" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✓ Đã đăng ký</span>':(v.selected?'<span class="tag">Đang chọn</span>':'—')}</td>
-   <td>${saved?`<button type="button" class="red" onclick="removeSavedOt('${saved.id}')">Xóa OT</button>`:'—'}</td>
+  return `<tr class="ot-employee-row">
+   <td data-label="Chọn"><input type="checkbox" aria-label="Chọn ${safe(x.full_name)}" ${v.selected?'checked':''} onchange="setOtSelected('${x.id}',this.checked)" style="width:auto"></td><td data-label="STT">${i+1}</td><td data-label="Mã nhân viên">${safe(x.employee_code)}</td><td data-label="Họ và tên">${safe(x.full_name)}</td><td data-label="Chức danh">${safe(x.position||'')}</td><td data-label="Nhóm">${teamTag(x.team)}</td>
+   <td data-label="Số giờ OT"><select onchange="setOtField('${x.id}','hours',this.value)">${hoursOptions}</select></td>
+   <td data-label="Ghi chú"><select onchange="setOtField('${x.id}','note',this.value)"><option value="" ${!v.note?'selected':''}>-- Chọn ghi chú --</option><option value="KHSX" ${v.note==='KHSX'?'selected':''}>KHSX</option><option value="Vượt OT" ${v.note==='Vượt OT'?'selected':''}>Vượt OT</option></select></td>
+   <td data-label="Trạng thái">${saved?'<span class="tag" style="background:#dcfce7;color:#166534;border:1px solid #86efac">✓ Đã đăng ký</span>':(v.selected?'<span class="tag">Đang chọn</span>':'—')}</td>
+   <td data-label="Thao tác">${saved?`<button type="button" class="red" onclick="removeSavedOt('${saved.id}')">Xóa OT</button>`:'—'}</td>
   </tr>`;
  }).join('')||'<tr><td colspan="9">Không có nhân viên Đi Làm hoặc Nghỉ Nửa Ngày Đầu trong ngày/nhóm đã chọn</td></tr>';
  updateOtSelectedCount();
@@ -2968,10 +3039,10 @@ window.removeSavedOt=async id=>{if(!confirm('Xóa đăng ký OT này?'))return;c
 let otMultiDayRows=[];
 function renderOtMultiDayRows(rows){
  otMultiDayRows=rows||[];
- $('otMultiBody').innerHTML=otMultiDayRows.map((r,i)=>`<tr>
-  <td>${i+1}</td><td>${safe(r.overtime_date||'')}</td><td>${safe(r.employees?.employee_code||'')}</td>
-  <td>${safe(r.employees?.full_name||'')}</td><td>${safe(r.employees?.team||'')}</td>
-  <td>${safe(r.hours||'')}</td><td>${safe(r.note||'—')}</td>
+ $('otMultiBody').innerHTML=otMultiDayRows.map((r,i)=>`<tr class="ot-multiday-row">
+  <td data-label="STT">${i+1}</td><td data-label="Ngày OT">${safe(r.overtime_date||'')}</td><td data-label="Mã nhân viên">${safe(r.employees?.employee_code||'')}</td>
+  <td data-label="Họ và tên">${safe(r.employees?.full_name||'')}</td><td data-label="Nhóm">${safe(r.employees?.team||'')}</td>
+  <td data-label="Số giờ OT">${safe(r.hours||'')}</td><td data-label="Ghi chú">${safe(r.note||'—')}</td>
  </tr>`).join('')||'<tr><td colspan="7">Không có dữ liệu OT trong khoảng ngày đã chọn.</td></tr>';
  const people=new Set(otMultiDayRows.map(r=>String(r.employee_id)));
  $('otMultiSummary').textContent=`Tổng ${otMultiDayRows.length} lượt OT | ${people.size} nhân viên | ${$('otMultiFrom').value} đến ${$('otMultiTo').value}`;
