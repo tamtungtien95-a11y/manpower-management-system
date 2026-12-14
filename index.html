@@ -727,6 +727,31 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 }
 </style>
 
+
+<!-- V50: mobile-only OT report cards; desktop layout unchanged -->
+<style id="ot-mobile-report-v50">
+@media (max-width:650px){
+  #otStandardReportPanel .ot-report-section .scroll{width:100%!important;max-width:100%!important;overflow:visible!important;overflow-x:visible!important;}
+  #otStandardReportPanel table.ot-split-report-table{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;table-layout:auto!important;border-collapse:separate!important;border-spacing:0!important;}
+  #otStandardReportPanel table.ot-split-report-table thead{display:none!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody{display:block!important;width:100%!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody tr:not(.ot-report-total){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;width:100%!important;margin:0 0 10px!important;padding:9px!important;border:1px solid #dbe2ea!important;border-radius:10px!important;background:#f8fafc!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody tr:not(.ot-report-total) td{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-width:0!important;width:auto!important;padding:7px 3px!important;border:0!important;border-radius:7px!important;background:#fff!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:13px!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody tr:not(.ot-report-total) td:first-child{grid-column:1/-1!important;align-items:flex-start!important;background:transparent!important;font-size:15px!important;font-weight:700!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody tr:not(.ot-report-total) td:not(:first-child)::before{content:attr(data-label)!important;display:block!important;color:#64748b!important;font-size:11px!important;font-weight:600!important;white-space:normal!important;}
+  #otStandardReportPanel table.ot-split-report-table input.ot-standard-input{display:block!important;width:100%!important;max-width:72px!important;min-width:0!important;height:38px!important;margin:0 auto!important;padding:5px 3px!important;box-sizing:border-box!important;font-size:16px!important;text-align:center!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody tr.ot-report-total{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;width:100%!important;margin:0!important;padding:9px!important;border-radius:9px!important;background:#e9eef5!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody tr.ot-report-total td{display:block!important;min-width:0!important;width:auto!important;padding:6px 2px!important;border:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:12px!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody tr.ot-report-total td:first-child{grid-column:1/-1!important;text-align:left!important;font-weight:700!important;}
+  #otStandardReportPanel table.ot-split-report-table tbody tr.ot-report-total td:not(:first-child)::before{content:attr(data-label)!important;display:block!important;margin-bottom:3px!important;color:#64748b!important;font-size:10px!important;}
+  #otStandardReportPanel .ot-standard-section h4,#otStandardReportPanel .ot-actual-section h4{font-size:14px!important;}
+  #otStandardReportPanel .toolbar{gap:8px!important;}
+  #otStandardReportPanel .toolbar input[type=date]{width:100%!important;max-width:none!important;}
+  #otStandardReportPanel .toolbar .actions{width:100%!important;}
+  #otStandardReportPanel #saveOtStandards{width:100%!important;min-height:42px!important;}
+}
+</style>
+
 </head>
 <body>
 <header><div><h1>HỆ THỐNG QUẢN LÝ NHÂN LỰC</h1><p>Quản lý nhân viên theo nhóm Kitting / Shipment / Shift LD / Item</p></div><div id="userArea"></div></header>
