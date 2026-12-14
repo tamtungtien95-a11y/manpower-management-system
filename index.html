@@ -505,6 +505,43 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  }
 }
 
+
+/* MM V45 – mobile employee cards */
+@media(max-width:600px){
+ #employees .employee-list-toolbar{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+ #employees .employee-list-toolbar>b{grid-column:1/-1}
+ #employees #toggleFormerEmployees{grid-column:1/-1;min-height:42px}
+ #employees #empTeamFilter,#employees #empSearch{width:100%;min-width:0;min-height:44px;font-size:14px;box-sizing:border-box}
+ #employees .scroll{overflow:visible!important;border:0!important}
+ #employees table{min-width:0!important;width:100%!important;border-collapse:separate;border-spacing:0 9px}
+ #employees table thead{display:none}
+ #employees table tbody{display:block;width:100%}
+ #employees table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;padding:12px;margin:0 0 10px;border:1px solid #d7e0ea;border-radius:12px;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.06)}
+ #employees table tbody td{display:block;min-width:0;white-space:normal!important;overflow-wrap:anywhere;padding:3px 2px!important;border:0!important;font-size:13px!important}
+ #employees table tbody td:nth-child(1){display:none}
+ #employees table tbody td:nth-child(4){grid-column:1/-1;grid-row:1;font-size:16px!important;font-weight:700;color:#17365d}
+ #employees table tbody td:nth-child(3){grid-column:1/-1;grid-row:2;color:#64748b;font-size:12px!important}
+ #employees table tbody td:nth-child(2){grid-column:1;grid-row:3}
+ #employees table tbody td:nth-child(5){grid-column:2;grid-row:3}
+ #employees table tbody td:nth-child(6){grid-column:1;grid-row:4}
+ #employees table tbody td:nth-child(7){grid-column:2;grid-row:4}
+ #employees table tbody td:nth-child(8){grid-column:1;grid-row:5}
+ #employees table tbody td:nth-child(9){grid-column:2;grid-row:5}
+ #employees table tbody td:nth-child(10){grid-column:1/-1;grid-row:6}
+ #employees table tbody td:nth-child(11){grid-column:1/-1;grid-row:7}
+ #employees table tbody td:nth-child(2)::before{content:'Ngày vào Cty';display:block;color:#64748b;font-size:10px;margin-bottom:2px}
+ #employees table tbody td:nth-child(3)::before{content:'Mã nhân viên: ';color:#64748b}
+ #employees table tbody td:nth-child(5)::before{content:'Chức danh';display:block;color:#64748b;font-size:10px;margin-bottom:2px}
+ #employees table tbody td:nth-child(6)::before{content:'Nhóm';display:block;color:#64748b;font-size:10px;margin-bottom:2px}
+ #employees table tbody td:nth-child(7)::before{content:'Ca';display:block;color:#64748b;font-size:10px;margin-bottom:2px}
+ #employees table tbody td:nth-child(8)::before{content:'Số điện thoại';display:block;color:#64748b;font-size:10px;margin-bottom:2px}
+ #employees table tbody td:nth-child(9)::before{content:'Phân loại';display:block;color:#64748b;font-size:10px;margin-bottom:2px}
+ #employees table tbody td:nth-child(10)::before{content:'Trạng thái';display:block;color:#64748b;font-size:10px;margin-bottom:2px}
+ #employees table tbody td:nth-child(11) .actions{display:flex;gap:8px}
+ #employees table tbody td:nth-child(11) button{flex:1;min-height:42px}
+ #employees table tbody td[colspan]{grid-column:1/-1!important;text-align:center;padding:14px!important}
+}
+
 </style>
 <!-- MM-DASHBOARD-ACTIVE-EMPLOYEE-COUNT-SYNC-v1 -->
 <!-- MM-DASHBOARD-ALL-METRIC-CARDS-CLICKABLE-v2 -->
@@ -610,10 +647,10 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <div><label>Mã Nhân Viên</label><input id="empCode" required></div>
 <div><label>Họ Và tên</label><input id="empName" required></div>
 <div><label>Số điện thoại</label><input id="empPhone" type="tel" inputmode="tel" placeholder="Nhập số điện thoại"></div>
-<div><label>Nhóm</label><select id="empTeam"></select></div>
-<div><label>Ca làm việc</label><select id="empShift"><option value="C">Ca C</option><option value="A">Ca A</option><option value="B">Ca B</option></select></div>
-<div><label>Chức danh</label><select id="empPosition"><option value="OP">OP</option><option value="Tech">Tech</option><option value="Staff">Staff</option></select></div>
-<div><label>Phân Loại</label><select id="empClassification"><option>Chính Thức</option><option>Thời Vụ</option><option>Sinh Viên</option></select></div>
+<div><label>Nhóm</label><select id="empTeam" required><option value="">-- Chọn nhóm --</option></select></div>
+<div><label>Ca làm việc</label><select id="empShift" required><option value="">-- Chọn ca --</option><option value="C">Ca C</option><option value="A">Ca A</option><option value="B">Ca B</option></select></div>
+<div><label>Chức danh</label><select id="empPosition" required><option value="">-- Chọn chức danh --</option><option value="OP">OP</option><option value="Tech">Tech</option><option value="Staff">Staff</option></select></div>
+<div><label>Phân Loại</label><select id="empClassification" required><option value="">-- Chọn phân loại --</option><option>Chính Thức</option><option>Thời Vụ</option><option>Sinh Viên</option></select></div>
 </div><input type="hidden" id="editId">
 <div class="actions" style="margin-top:12px"><button id="saveEmpBtn">Thêm nhân viên</button><button type="button" class="gray hidden" id="cancelEdit">Hủy</button></div></form>
 <div id="groupManagerPanel" class="panel hidden" style="background:#f8fafc;margin-top:16px">
@@ -632,7 +669,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <div id="excelInfo" class="message"></div>
 <div class="scroll"><table><thead><tr><th>Ngày vào Cty</th><th>Mã NV</th><th>Họ và tên</th><th>Chức danh</th><th>SĐT</th><th>Nhóm</th><th>Ca</th><th>Phân loại</th><th>Kiểm tra</th></tr></thead><tbody id="excelPreviewBody"></tbody></table></div>
 <div class="actions" style="margin-top:12px"><button type="button" id="applyExcel">Cập nhật lên Supabase</button><button type="button" class="gray" id="cancelExcel">Hủy</button></div></div>
-<div class="toolbar"><b>Danh sách nhân viên đang làm</b><button type="button" class="gray" id="toggleFormerEmployees">Xem nhân viên đã nghỉ</button><input id="empSearch" placeholder="Tìm mã hoặc họ tên"></div>
+<div class="toolbar employee-list-toolbar"><b>Danh sách nhân viên đang làm</b><button type="button" class="gray" id="toggleFormerEmployees">Xem nhân viên đã nghỉ</button><select id="empTeamFilter" aria-label="Lọc nhân viên theo nhóm"><option value="">Tất cả nhóm</option></select><input id="empSearch" placeholder="Tìm mã hoặc họ tên"></div>
 <div class="scroll"><table><thead><tr><th>STT</th><th>Ngày vào Cty</th><th>Mã Nhân Viên</th><th>Họ Và tên</th><th>Chức danh</th><th>Nhóm</th><th>Ca</th><th>SĐT</th><th>Phân Loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="employeeBody"></tbody></table></div>
 </div></section>
 <section id="attendance" class="view">
@@ -874,9 +911,11 @@ async function loadAll(){
 let inlineEditingEmployeeId=null;
 function renderEmployees(){
  const q=$('empSearch').value.toLowerCase();
+ const selectedTeam=$('empTeamFilter')?.value||'';
  const showFormer=!!window.showFormerEmployees;
  const sourceEmployees=(allEmployees&&allEmployees.length?allEmployees:employees).filter(x=>showFormer?x.is_active===false:x.is_active!==false);
  const rows=sourceEmployees
+  .filter(x=>!selectedTeam||x.team===selectedTeam)
   .filter(x=>([x.employee_code,x.full_name,x.team,x.phone,x.classification,x.hire_date,x.position].join(' ')).toLowerCase().includes(q))
   .sort(mmCompareEmployees);
  $('employeeBody').innerHTML=rows.map((x,i)=>{
@@ -900,7 +939,11 @@ let TEAMS=['SEVT','Shipment','Rear','Kitting','Office'];
 let teamMasterAvailable=true;
 function renderGroupControls(){
  const opts=TEAMS.map(t=>`<option value="${safe(t)}">${safe(t)}</option>`).join('');
- $('empTeam').innerHTML=opts;
+ const formTeam=$('empTeam'),selectedTeam=formTeam.value;
+ formTeam.innerHTML='<option value="">-- Chọn nhóm --</option>'+opts;
+ if(TEAMS.includes(selectedTeam))formTeam.value=selectedTeam;
+ const filter=$('empTeamFilter');
+ if(filter){const selected=filter.value;filter.innerHTML='<option value="">Tất cả nhóm</option>'+opts;if(TEAMS.includes(selected))filter.value=selected;}
  renderGroupList();
 }
 function renderGroupList(){
@@ -1537,8 +1580,12 @@ $('employeeForm').onsubmit=async ev=>{
   :await client.from('employees').insert(data);
  saveButton.disabled=false;
  if(result.error){alert((id?'Cập nhật':'Thêm')+' nhân viên thất bại: '+result.error.message);return}
- $('employeeForm').reset();$('editId').value='';$('saveEmpBtn').textContent='Thêm nhân viên';$('cancelEdit').classList.add('hidden');
+ $('employeeForm').reset();
+ ['empHireDate','empCode','empName','empPhone','empTeam','empShift','empPosition','empClassification'].forEach(id=>{const field=$(id);if(field)field.value='';});
+ $('editId').value='';$('saveEmpBtn').textContent='Thêm nhân viên';$('cancelEdit').classList.add('hidden');
  await loadAll();
+ // loadAll dựng lại danh sách nhóm; đặt lại nhóm nhập về trạng thái trống sau khi tải xong.
+ $('empTeam').value='';$('empShift').value='';$('empPosition').value='';$('empClassification').value='';$('empHireDate').value='';$('empCode').value='';$('empName').value='';$('empPhone').value='';
  alert(id?'Đã cập nhật thông tin nhân viên.':'Đã thêm nhân viên mới.');
 };
 window.editEmployee=id=>{
@@ -1549,7 +1596,7 @@ window.editEmployee=id=>{
  const firstField=$(`inlineHire_${id}`);
  if(firstField) firstField.focus();
 };
-$('cancelEdit').onclick=()=>{$('employeeForm').reset();$('editId').value='';$('saveEmpBtn').textContent='Thêm nhân viên';$('cancelEdit').classList.add('hidden')};
+$('cancelEdit').onclick=()=>{$('employeeForm').reset();['empHireDate','empCode','empName','empPhone','empTeam','empShift','empPosition','empClassification'].forEach(id=>{const field=$(id);if(field)field.value=''});$('editId').value='';$('saveEmpBtn').textContent='Thêm nhân viên';$('cancelEdit').classList.add('hidden')};
 window.deactivateEmployee=async id=>{
  const employee=employees.find(e=>String(e.id)===String(id));
  if(!employee)return;
@@ -1812,7 +1859,20 @@ $('saveAttendance').onclick=async()=>{
   saveButton.disabled=false;saveButton.textContent='Lưu điểm danh';
  }
 };
-$('attendanceDate').onchange=()=>{$('attendanceBody').innerHTML='';attendanceDraft=new Map();$('attendanceQuickMessage').classList.add('hidden');setAttendanceDraftForDate($('attendanceDate').value);updateAttendanceShiftInfo();renderAttendance()};
+$('attendanceDate').onchange=()=>{
+ // Xóa cả hai bảng trước khi dựng dữ liệu ngày mới, tránh syncVisibleAttendanceDraft
+ // đọc lại trạng thái còn sót của ngày cũ từ bảng "Đã điểm danh".
+ $('attendanceBody').innerHTML='';
+ $('attendanceDoneBody').innerHTML='';
+ attendanceDraft=new Map();
+ selectedAttendanceEmployees.clear();
+ if($('attendanceHeaderSelectAll')){$('attendanceHeaderSelectAll').checked=false;$('attendanceHeaderSelectAll').indeterminate=false;}
+ if($('attendanceDoneSelectAll')){$('attendanceDoneSelectAll').checked=false;$('attendanceDoneSelectAll').indeterminate=false;}
+ $('attendanceQuickMessage').classList.add('hidden');
+ setAttendanceDraftForDate($('attendanceDate').value);
+ updateAttendanceShiftInfo();
+ renderAttendance();
+};
 $('attendanceTeamFilter').onchange=()=>{syncVisibleAttendanceDraft();renderAttendance()};
 $('attendanceSearch').oninput=()=>{syncVisibleAttendanceDraft();renderAttendance()};
 
@@ -2012,6 +2072,7 @@ $('downloadTemplate').onclick=()=>exportWorkbook([
 $('exportExcel').onclick=()=>exportWorkbook([...employees].sort(mmCompareEmployees).map(x=>({'Ngày vào Cty':x.hire_date||'','Mã Nhân Viên':x.employee_code,'Họ Và tên':x.full_name,'Chức danh':x.position||'','SĐT':x.phone||'','Nhóm':x.team,'Ca':String(x.shift||'A').toUpperCase(),'Phân Loại':x.classification||''})),'Danh_sach_nhan_vien.xlsx');
 
 $('empSearch').oninput=renderEmployees;
+$('empTeamFilter').onchange=renderEmployees;
 window.showFormerEmployees=false;
 $('toggleFormerEmployees').onclick=()=>{window.showFormerEmployees=!window.showFormerEmployees;$('toggleFormerEmployees').textContent=window.showFormerEmployees?'Quay lại danh sách đang làm':'Xem nhân viên đã nghỉ';$('empSearch').value='';renderEmployees()};$('summaryDate').onchange=renderDashboard;
 
