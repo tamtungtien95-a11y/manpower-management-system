@@ -613,6 +613,25 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #overtime #otMultiDayPanel .toolbar > *{width:100%!important}
 }
 
+
+
+/* V55 – Lưu điểm danh riêng từng nhân viên */
+#attendance .save-one-attendance{
+ display:inline-flex;align-items:center;justify-content:center;
+ margin:5px 0 0 6px;padding:5px 12px;min-height:30px;
+ border:0;border-radius:7px;background:#2563eb;color:#fff;
+ font-size:12px;font-weight:700;cursor:pointer;
+}
+#attendance .save-one-attendance:disabled{
+ opacity:.45;cursor:not-allowed;
+}
+@media(max-width:760px){
+ #attendance #attendanceDoneBody td:nth-child(6) .save-one-attendance,
+ #attendance #attendanceBody td:nth-child(6) .save-one-attendance{
+  margin:4px 0 0 auto;min-height:32px;padding:5px 14px;
+ }
+}
+
 </style>
 <!-- MM-DASHBOARD-ACTIVE-EMPLOYEE-COUNT-SYNC-v1 -->
 <!-- MM-DASHBOARD-ALL-METRIC-CARDS-CLICKABLE-v2 -->
@@ -2146,7 +2165,7 @@ function attendanceRowHtml(e,i,current,date){
  const markLabel=saved?(saved.status===current?'<span class="attendance-saved-label">✓ Đã lưu</span>':'<span class="attendance-unsaved-label">Chưa lưu thay đổi</span>'):(current?'<span class="attendance-unsaved-label">Chưa lưu</span>':'');
  const checked=selectedAttendanceEmployees.has(String(e.id))?'checked':'';
  const cancelButton=current?`<button type="button" class="cancel-one-attendance" data-employee-id="${e.id}" style="padding:5px 10px">Hủy</button>`:'';
- return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}</td><td>${cancelButton}</td></tr>`;
+ return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}<button type="button" class="save-one-attendance" data-employee-id="${e.id}" ${current?'':'disabled'}>Xác nhận</button></td><td>${cancelButton}</td></tr>`;
 }
 function renderAttendance(){
  updateAttendanceShiftButtons();
@@ -2157,15 +2176,17 @@ function renderAttendance(){
  const filtered=employees
   .filter(e=>(e.is_active!==false)&&(!team||e.team===team)&&([e.employee_code,e.full_name,e.team,e.classification].join(' ').toLowerCase().includes(q)))
   .sort(mmCompareEmployees);
- const pending=filtered.filter(e=>!attendanceDraft.get(String(e.id)));
- const done=filtered.filter(e=>!!attendanceDraft.get(String(e.id)));
- $('attendanceBody').innerHTML=pending.map((e,i)=>attendanceRowHtml(e,i, '',date)).join('')||'<tr><td colspan="6">Không có nhân viên chưa điểm danh</td></tr>';
- $('attendanceDoneBody').innerHTML=done.map((e,i)=>attendanceRowHtml(e,i,attendanceDraft.get(String(e.id)),date)).join('')||'<tr><td colspan="6">Chưa có nhân viên được điểm danh</td></tr>';
+ const savedForDate=attendanceRecords.filter(x=>x.date===date);
+ const savedIds=new Set(savedForDate.map(x=>String(x.employee_id)));
+ const pending=filtered.filter(e=>!savedIds.has(String(e.id)));
+ const done=filtered.filter(e=>savedIds.has(String(e.id)));
+ $('attendanceBody').innerHTML=pending.map((e,i)=>attendanceRowHtml(e,i,attendanceDraft.get(String(e.id))||'',date)).join('')||'<tr><td colspan="6">Không có nhân viên chưa điểm danh</td></tr>';
+ $('attendanceDoneBody').innerHTML=done.map((e,i)=>attendanceRowHtml(e,i,attendanceDraft.get(String(e.id))||savedForDate.find(x=>String(x.employee_id)===String(e.id))?.status||'',date)).join('')||'<tr><td colspan="6">Chưa có nhân viên được điểm danh</td></tr>';
  $('attendanceDoneCount').textContent=done.length;
- const values=[...attendanceDraft.entries()].map(([employee_id,status])=>({employee_id,status}));
+ const values=savedForDate.map(x=>({employee_id:x.employee_id,status:x.status}));
  $('attWorkCount').textContent=values.filter(x=>x.status==='Đi Làm').length;
  $('attLeaveCount').textContent=values.filter(x=>x.status!=='Đi Làm').length;
- $('attPendingCount').textContent=Math.max(0,employees.length-values.length);
+ $('attPendingCount').textContent=Math.max(0,filtered.length-done.length);
  updateAttendanceHeaderSelectAll();
 }
 $('attendanceQuickStatus').onchange=()=>{
@@ -2245,6 +2266,28 @@ function handleAttendanceTableChange(ev){
  else attendanceDraft.delete(employeeId);
  renderAttendance();
 }
+async function saveOneAttendanceEmployee(employeeId,button){
+ const date=$('attendanceDate').value;
+ const status=attendanceDraft.get(String(employeeId));
+ if(!date){alert('Vui lòng chọn ngày điểm danh.');return}
+ if(!status){alert('Vui lòng chọn trạng thái cho nhân viên trước khi lưu.');return}
+ const employee=employees.find(e=>String(e.id)===String(employeeId));
+ if(!employee){alert('Không tìm thấy nhân viên.');return}
+ const originalText=button?.textContent||'Xác nhận';
+ if(button){button.disabled=true;button.textContent='Đang xác nhận...'}
+ try{
+  const {error}=await client.from('employee_attendance').upsert({
+   employee_id:employeeId,attendance_date:date,status,shift:attendanceShift
+  },{onConflict:'employee_id,attendance_date'});
+  if(error)throw error;
+  await loadAll();
+  $('attendanceQuickMessage').textContent=`Đã lưu điểm danh ${employee.full_name} (${employee.employee_code}) – ${status}.`;
+  $('attendanceQuickMessage').classList.remove('hidden');
+ }catch(error){
+  alert('Không lưu được điểm danh nhân viên: '+(error.message||error));
+  if(button){button.disabled=false;button.textContent='Xác nhận'}
+ }
+}
 ['attendanceBody','attendanceDoneBody'].forEach(id=>{
  $(id).addEventListener('change',handleAttendanceTableChange);
  $(id).addEventListener('click',ev=>{
@@ -2254,6 +2297,11 @@ function handleAttendanceTableChange(ev){
    if(checkbox.checked) selectedAttendanceEmployees.add(employeeId);
    else selectedAttendanceEmployees.delete(employeeId);
    updateAttendanceHeaderSelectAll();
+   return;
+  }
+  const saveButton=ev.target.closest('.save-one-attendance');
+  if(saveButton){
+   saveOneAttendanceEmployee(String(saveButton.dataset.employeeId),saveButton);
    return;
   }
   const button=ev.target.closest('.cancel-one-attendance');
