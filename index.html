@@ -1122,7 +1122,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <div id="excelInfo" class="message"></div>
 <div class="scroll"><table><thead><tr><th>Ngày vào Cty</th><th>Mã NV</th><th>Họ và tên</th><th>Chức danh</th><th>SĐT</th><th>Nhóm</th><th>Ca</th><th>Phân loại</th><th>Kiểm tra</th></tr></thead><tbody id="excelPreviewBody"></tbody></table></div>
 <div class="actions" style="margin-top:12px"><button type="button" id="applyExcel">Cập nhật lên Supabase</button><button type="button" class="gray" id="cancelExcel">Hủy</button></div></div>
-<div class="toolbar employee-list-toolbar"><b>Danh sách nhân viên đang làm</b><button type="button" class="gray" id="toggleFormerEmployees">Xem nhân viên đã nghỉ</button><select id="empTeamFilter" aria-label="Lọc nhân viên theo nhóm"><option value="">Tất cả nhóm</option></select><input id="empSearch" placeholder="Tìm mã hoặc họ tên"></div>
+<div class="toolbar employee-list-toolbar"><b id="employeeListTitle">Danh sách nhân viên đang làm</b><button type="button" class="gray" id="toggleFormerEmployees">Xem nhân viên đã nghỉ</button><select id="empTeamFilter" aria-label="Lọc nhân viên theo nhóm"><option value="">Tất cả nhóm</option></select><input id="empSearch" placeholder="Tìm mã hoặc họ tên"></div>
 <div class="scroll"><table><thead><tr><th>STT</th><th>Ngày vào Cty</th><th>Mã Nhân Viên</th><th>Họ Và tên</th><th>Chức danh</th><th>Nhóm</th><th>Ca</th><th>SĐT</th><th>Phân Loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="employeeBody"></tbody></table></div>
 </div></section>
 <section id="attendance" class="view">
@@ -1280,7 +1280,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 </section>
 </main>
 <script>
-// MM-Manpower V60 | CẤU HÌNH TẬP TRUNG
+// MM-Manpower V61 | CẤU HÌNH TẬP TRUNG
 // DÁN Project URL và Publishable/anon key của Supabase vào hai dòng bên dưới.
 const SUPABASE_URL = "https://juifxigovxddvmbwquyf.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_alUSkneRYMVrZUnCmetIVQ_GK2PzWjh";
@@ -1369,6 +1369,7 @@ function renderEmployees(){
  const q=$('empSearch').value.toLowerCase();
  const selectedTeam=$('empTeamFilter')?.value||'';
  const showFormer=!!window.showFormerEmployees;
+ $('employeeListTitle').textContent=showFormer?'Danh sách nhân viên đã nghỉ':'Danh sách nhân viên đang làm';
  const sourceEmployees=(allEmployees&&allEmployees.length?allEmployees:employees).filter(x=>!x.is_archived&&(showFormer?x.is_active===false:x.is_active!==false));
  const rows=sourceEmployees
   .filter(x=>!selectedTeam||x.team===selectedTeam)
@@ -1388,7 +1389,7 @@ function renderEmployees(){
    </tr>`;
   }
   const inactive=x.is_active===false;
-  return `<tr class="${inactive?'employee-inactive-row':''}"><td>${i+1}</td><td>${safe(formatDate(x.hire_date))}</td><td>${safe(x.employee_code)}</td><td>${safe(x.full_name)}</td><td>${safe(x.position||'')}</td><td>${teamTag(x.team)}</td><td><b>${safe(x.shift||'A')}</b></td><td>${safe(x.phone||'')}</td><td>${safe(x.classification||'')}</td><td>${inactive?`<span class="badge-inactive">Đã nghỉ việc</span><small style="display:block">${safe(formatDate(x.deactivated_at))}</small>`:'Đang làm'}</td><td><div class="actions"><button class="gray" onclick="editEmployee('${x.id}')">Sửa</button>${inactive?`<button type="button" onclick="activateEmployee('${x.id}')">Bật lại</button><button type="button" class="red" onclick="archiveFormerEmployee('${x.id}')">Xóa khỏi danh sách ẩn</button>`:`<button type="button" class="red" onclick="deactivateEmployee('${x.id}')">Tắt</button>`}</div></td></tr>`;
+  return `<tr class="${inactive?'employee-inactive-row':''}"><td>${i+1}</td><td>${safe(formatDate(x.hire_date))}</td><td>${safe(x.employee_code)}</td><td>${safe(x.full_name)}</td><td>${safe(x.position||'')}</td><td>${teamTag(x.team)}</td><td><b>${safe(x.shift||'A')}</b></td><td>${safe(x.phone||'')}</td><td>${safe(x.classification||'')}</td><td>${inactive?`<span class="badge-inactive">Đã nghỉ việc</span><small style="display:block">${safe(formatDate(x.deactivated_at))}</small>`:'Đang làm'}</td><td><div class="actions"><button class="gray" onclick="editEmployee('${x.id}')">Sửa</button>${inactive?`<button type="button" onclick="activateEmployee('${x.id}')">Bật lại</button><button type="button" class="red" onclick="archiveFormerEmployee('${x.id}',this)">Xóa khỏi danh sách ẩn</button>`:`<button type="button" class="red" onclick="deactivateEmployee('${x.id}')">Tắt</button>`}</div></td></tr>`;
  }).join('')||'<tr><td colspan="11">Chưa có nhân viên</td></tr>';
 }
 let TEAMS=['SEVT','Shipment','Rear','Kitting','Office'];
@@ -2063,15 +2064,23 @@ window.deactivateEmployee=async id=>{
  await loadAll();
  alert('Đã chuyển nhân viên sang trạng thái Đã nghỉ việc. Dữ liệu lịch sử vẫn được giữ nguyên.');
 };
-window.archiveFormerEmployee=async id=>{
- const employee=(allEmployees||employees).find(e=>String(e.id)===String(id));
- if(!employee||employee.is_active!==false)return;
- if(!confirm(`Ẩn vĩnh viễn hồ sơ nghỉ việc của "${employee.full_name}" khỏi danh sách nhân viên đã nghỉ?\n\nHồ sơ sẽ không còn xuất hiện trong danh sách đang làm hoặc đã nghỉ. Lịch sử điểm danh, OT và báo cáo cũ vẫn được giữ nguyên.`))return;
- const {data,error}=await client.from('employees').update({is_archived:true}).eq('id',id).eq('is_active',false).select('id');
- if(error){alert('Không thể xóa khỏi danh sách ẩn: '+error.message+'\nHãy chạy SQL cập nhật V59 trong Supabase trước.');return}
- if(!data?.length){alert('Không cập nhật được hồ sơ. Kiểm tra quyền UPDATE trên Supabase.');return;}
- await loadAll();
- alert('Đã xóa nhân viên khỏi danh sách đã nghỉ. Lịch sử điểm danh, OT và báo cáo vẫn được giữ nguyên.');
+window.archiveFormerEmployee=async (id,btn)=>{
+ const employee=allEmployees.find(e=>String(e.id)===String(id));
+ if(!employee||employee.is_active!==false||employee.is_archived)return;
+ if(!['admin','manager'].includes(currentUserRole)){alert('Chỉ ADMIN hoặc QUẢN LÝ được thực hiện thao tác này.');return;}
+ if(!confirm(`Xóa "${employee.full_name}" khỏi danh sách đã nghỉ? Lịch sử vẫn được giữ nguyên.`))return;
+ if(btn)setBusy(btn,true,'Xóa khỏi danh sách ẩn');
+ try{
+  const {data,error}=await client.rpc('archive_former_employee_v61',{p_employee_id:String(id)});
+  if(error)throw error;
+  if(data!==true)throw new Error('Không tìm thấy hồ sơ đã nghỉ việc.');
+  employee.is_archived=true;
+  renderEmployees();
+  const loaded=await loadAll();
+  if(!loaded){alert('Đã lưu trữ trên Supabase nhưng chưa tải lại được dữ liệu. Hãy làm mới trang.');return;}
+  alert('Đã xóa khỏi danh sách ẩn. Lịch sử vẫn được giữ nguyên.');
+ }catch(error){alert('Không thể xóa: '+(error.message||error)+'\nKiểm tra đã chạy SQL_V61.sql và quyền tài khoản.');}
+ finally{if(btn)setBusy(btn,false,'Xóa khỏi danh sách ẩn');}
 };
 window.activateEmployee=async id=>{
  const employee=(allEmployees||employees).find(e=>String(e.id)===String(id));
