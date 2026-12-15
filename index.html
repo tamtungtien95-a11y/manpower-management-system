@@ -5,8 +5,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quản lý nhân lực</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(s);"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+
+
 <style>
 /* Base and responsive layout */
 
@@ -436,7 +436,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <!-- V50: mobile-only OT report cards; desktop layout unchanged -->
 
 
-/* V51: thu gon the OT tren dien thoai; khong thay doi desktop */
+<!-- V51: thu gon the OT tren dien thoai; khong thay doi desktop -->
 
 
 
@@ -720,6 +720,166 @@ const client = (window.supabase && typeof window.supabase.createClient==='functi
 const MM_TEAM_ORDER=['Office','Kitting','Rear','Shipment','SEVT'];
 const ATTENDANCE_STATUSES=['Đi Làm','Nghỉ Tự Do','Nghỉ Không Lương','Stop','Nghỉ Nửa Ngày Đầu','Nghỉ Nửa Ngày Sau','Nghỉ Phép','Nghỉ KHSX','Đổi Về HC'];
 const $ = id => document.getElementById(id);
+// MM V65: independent XLSX writer used only by the report exports.
+// Writes standard OpenXML ZIP packages without a CDN or external dependencies.
+const MMExcel=(()=>{
+ const xml=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
+ const enc=new TextEncoder();
+ const declaration='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rels='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006/relationships';
+ function col(n){let s='';for(;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s}
+ function addr(s){const a=/^([A-Z]+)([1-9]\d*)$/i.exec(s);if(!a)throw Error('Địa chỉ Excel không hợp lệ: '+s);return [+a[2],[...a[1].toUpperCase()].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)]}
+ class Sheet{
+  constructor(name){this.name=name;this.cells=new Map;this.cellsByRow=new Map;this.rows=new Map;this._columns=[];this.merges=[];this.last=0;this.views=[];this.properties={};this.pageSetup={}}
+  set columns(v){this._columns=v.map(c=>({...c}));v.forEach((c,i)=>{if(c.header!=null)this.getCell(1,i+1).value=c.header})}
+  get columns(){return this._columns}
+  getColumn(n){return this._columns[n-1]||(this._columns[n-1]={})}
+  getCell(r,c){if(typeof r==='string')[r,c]=addr(r);if(r>1048576||c>16384||r<1||c<1)throw Error('Dữ liệu vượt giới hạn trang tính Excel.');this.last=Math.max(this.last,r);const k=r+':'+c;if(!this.cells.has(k)){const cell={r,c,value:null};this.cells.set(k,cell);if(!this.cellsByRow.has(r))this.cellsByRow.set(r,[]);this.cellsByRow.get(r).push(cell)}return this.cells.get(k)}
+  getRow(r){this.last=Math.max(this.last,r);if(!this.rows.has(r))this.rows.set(r,{number:r,getCell:c=>this.getCell(r,c),eachCell:cb=>{(this.cellsByRow.get(r)||[]).filter(x=>x.value!==null&&x.value!==undefined).sort((a,b)=>a.c-b.c).forEach(x=>cb(x,x.c))}});return this.rows.get(r)}
+  addRow(a){const row=this.getRow(this.last+1);a.forEach((v,i)=>{if(v!==null&&v!==undefined)row.getCell(i+1).value=v});return row}
+  mergeCells(r,c,r2,c2){if(typeof r==='string'){const a=r.split(':');[r,c]=addr(a[0]);[r2,c2]=addr(a[1])}this.merges.push({r,c,r2,c2});this.last=Math.max(this.last,r2);this.getCell(r,c)}
+ }
+ const crcTable=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=i&1?0xedb88320^(i>>>1):i>>>1;return i>>>0});
+ function crc(data){let n=0xffffffff;for(const byte of data)n=crcTable[(n^byte)&255]^(n>>>8);return (n^0xffffffff)>>>0}
+ function zip(files){
+  const parts=[],dirs=[];let offset=0,size=0;
+  const bin=n=>{const b=new Uint8Array(n),v=new DataView(b.buffer);return {b,u16:(o,x)=>v.setUint16(o,x,true),u32:(o,x)=>v.setUint32(o,x,true)}};
+  for(const [name,value] of Object.entries(files)){
+   const n=enc.encode(name),d=enc.encode(value),checksum=crc(d);
+   const h=bin(30);h.u32(0,0x04034b50);h.u16(4,20);h.u16(6,2048);h.u16(12,33);h.u32(14,checksum);h.u32(18,d.length);h.u32(22,d.length);h.u16(26,n.length);
+   const ch=bin(46);ch.u32(0,0x02014b50);ch.u16(4,20);ch.u16(6,20);ch.u16(8,2048);ch.u16(14,33);ch.u32(16,checksum);ch.u32(20,d.length);ch.u32(24,d.length);ch.u16(28,n.length);ch.u32(42,offset);
+   parts.push(h.b,n,d);dirs.push(ch.b,n);offset+=30+n.length+d.length;size+=46+n.length;
+  }
+  const end=bin(22);end.u32(0,0x06054b50);end.u16(8,Object.keys(files).length);end.u16(10,Object.keys(files).length);end.u32(12,size);end.u32(16,offset);
+  const out=new Uint8Array(offset+size+22);let pos=0;for(const b of [...parts,...dirs,end.b]){out.set(b,pos);pos+=b.length}return out
+ }
+ function styles(){
+  const fonts=['<font><sz val="11"/><name val="Arial"/></font>'],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],borders=['<border><left/><right/><top/><bottom/><diagonal/></border>'],fmts=[],xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  function add(arr,v){let i=arr.indexOf(v);if(i<0){i=arr.length;arr.push(v)}return i}
+  const color=(tag,c)=>c?.argb?'<'+tag+' rgb="'+xml(c.argb)+'"/>':'';
+  function style(c){
+   const f=c.font,fill=c.fill,b=c.border,a=c.alignment,n=c.numFmt;
+   if(!f&&!fill&&!b&&!a&&!n)return 0;
+   const fontId=f?add(fonts,'<font>'+(f.bold?'<b/>':'')+(f.italic?'<i/>':'')+(f.underline?'<u/>':'')+'<sz val="'+(f.size||11)+'"/>'+color('color',f.color)+'<name val="'+xml(f.name||'Arial')+'"/></font>'):0;
+   const fillId=fill?.fgColor?.argb?add(fills,'<fill><patternFill patternType="solid">'+color('fgColor',fill.fgColor)+'<bgColor indexed="64"/></patternFill></fill>'):0;
+   const borderId=b?add(borders,'<border>'+['left','right','top','bottom'].map(k=>{const v=b[k];return v?.style&&v.style!=='none'?'<'+k+' style="'+xml(v.style)+'">'+color('color',v.color)+'</'+k+'>':'<'+k+'/>'}).join('')+'<diagonal/></border>'):0;
+   const numFmtId=n&&n!=='General'?164+add(fmts,n):0;
+   const align=a?'<alignment'+(a.horizontal?' horizontal="'+xml(a.horizontal)+'"':'')+(a.vertical?' vertical="'+xml(a.vertical==='middle'?'center':a.vertical)+'"':'')+(a.wrapText?' wrapText="1"':'')+(a.indent?' indent="'+a.indent+'"':'')+'/>':'';
+   return add(xfs,'<xf numFmtId="'+numFmtId+'" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"'+(align?' applyAlignment="1"':'')+'>'+align+'</xf>');
+  }
+  return {style,output:()=>declaration+'<styleSheet xmlns="'+main+'">'+(fmts.length?'<numFmts count="'+fmts.length+'">'+fmts.map((v,i)=>'<numFmt numFmtId="'+(164+i)+'" formatCode="'+xml(v)+'"/>').join('')+'</numFmts>':'')+[['fonts',fonts],['fills',fills],['borders',borders],['cellStyleXfs',['<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>']],['cellXfs',xfs]].map(([tag,arr])=>'<'+tag+' count="'+arr.length+'">'+arr.join('')+'</'+tag+'>').join('')+'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'}
+ }
+ function sheetXml(s,style){
+  const rows=new Map,mergeSkip=new Set;
+  for(const m of s.merges)for(let r=m.r;r<=m.r2;r++)for(let c=m.c;c<=m.c2;c++)if(r!==m.r||c!==m.c)mergeSkip.add(r+':'+c);
+  for(const c of s.cells.values()){if(!rows.has(c.r))rows.set(c.r,[]);rows.get(c.r).push(c)}
+  for(const r of s.rows.keys())if(!rows.has(r))rows.set(r,[]);
+  const body=[...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([r,cs])=>{
+   const height=s.rows.get(r)?.height;return '<row r="'+r+'"'+(height?' ht="'+height+'" customHeight="1"':'')+'>'+cs.sort((a,b)=>a.c-b.c).map(c=>{
+    const id=style(c),ref=col(c.c)+c.r,v=mergeSkip.has(c.r+':'+c.c)?null:c.value,attr=' r="'+ref+'"'+(id?' s="'+id+'"':'');
+    if(v===null||v===undefined)return id?'<c'+attr+'/>':'';
+    if(typeof v==='number'&&Number.isFinite(v))return '<c'+attr+'><v>'+v+'</v></c>';
+    if(typeof v==='boolean')return '<c'+attr+' t="b"><v>'+(v?1:0)+'</v></c>';
+    return '<c'+attr+' t="inlineStr"><is><t xml:space="preserve">'+xml(v)+'</t></is></c>';
+   }).join('')+'</row>';
+  }).join('');
+  const view=s.views[0]||{},pane=view.state==='frozen'&&(view.xSplit||view.ySplit)?'<pane'+(view.xSplit?' xSplit="'+view.xSplit+'"':'')+(view.ySplit?' ySplit="'+view.ySplit+'"':'')+' topLeftCell="'+col((view.xSplit||0)+1)+((view.ySplit||0)+1)+'" activePane="'+(view.xSplit&&view.ySplit?'bottomRight':view.ySplit?'bottomLeft':'topRight')+'" state="frozen"/>':'';
+  const cols=s.columns.map((c,i)=>c?.width?'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+c.width+'" customWidth="1"/>':'').join('');
+  const merges=s.merges.length?'<mergeCells count="'+s.merges.length+'">'+s.merges.map(m=>'<mergeCell ref="'+col(m.c)+m.r+':'+col(m.c2)+m.r2+'"/>').join('')+'</mergeCells>':'';
+  let filter='';if(s.autoFilter){const f=s.autoFilter;if(typeof f==='string')filter=f;else filter=col(f.from.column)+f.from.row+':'+col(f.to.column)+f.to.row}
+  const p=s.pageSetup||{},m=p.margins||{};
+  return declaration+'<worksheet xmlns="'+main+'">'+(p.fitToPage?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':'')+'<sheetViews><sheetView workbookViewId="0"'+(view.showGridLines===false?' showGridLines="0"':'')+(view.zoomScale?' zoomScale="'+view.zoomScale+'"':'')+'>'+pane+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="'+(s.properties.defaultRowHeight||15)+'"/>'+(cols?'<cols>'+cols+'</cols>':'')+'<sheetData>'+body+'</sheetData>'+(filter?'<autoFilter ref="'+xml(filter)+'"/>':'')+merges+(p.orientation?'<pageMargins left="'+(m.left??0.7)+'" right="'+(m.right??0.7)+'" top="'+(m.top??0.75)+'" bottom="'+(m.bottom??0.75)+'" header="'+(m.header??0.3)+'" footer="'+(m.footer??0.3)+'"/><pageSetup paperSize="'+(p.paperSize||9)+'" orientation="'+p.orientation+'" fitToWidth="'+(p.fitToWidth??1)+'" fitToHeight="'+(p.fitToHeight??1)+'"/>':'')+'</worksheet>';
+ }
+ class Workbook{
+  constructor(){this.sheets=[];this.xlsx={writeBuffer:async()=>this.buffer()}}
+  addWorksheet(name){const s=new Sheet(name);this.sheets.push(s);return s}
+  buffer(){
+   if(!this.sheets.length)throw Error('Không có trang tính.');
+   const files={},st=styles(),sheets=this.sheets;
+   files['[Content_Types].xml']=declaration+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>';
+   files['_rels/.rels']=declaration+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rels+'/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+   const printNames=sheets.map((s,i)=>s.printArea?'<definedName name="_xlnm.Print_Area" localSheetId="'+i+'">\''+xml(s.name.replace(/'/g,"''"))+'\'!'+xml(s.printArea.replace(/([A-Z]+)(\d+)/g,'$$$1$$$2'))+'</definedName>':'').join('');
+   files['xl/workbook.xml']=declaration+'<workbook xmlns="'+main+'" xmlns:r="'+rels+'"><bookViews><workbookView/></bookViews><sheets>'+sheets.map((s,i)=>'<sheet name="'+xml(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets>'+(printNames?'<definedNames>'+printNames+'</definedNames>':'')+'</workbook>';
+   files['xl/_rels/workbook.xml.rels']=declaration+'<Relationships xmlns="'+pkg+'">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rels+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="'+rels+'/styles" Target="styles.xml"/></Relationships>';
+   sheets.forEach((s,i)=>{files['xl/worksheets/sheet'+(i+1)+'.xml']=sheetXml(s,st.style)});
+   files['xl/styles.xml']=st.output();return zip(files)
+  }
+ }
+ return {Workbook}
+})();
+
+
+// V65: chung một cơ chế xuất file cho tất cả các tab; giữ link tải lại cho điện thoại.
+let mmExcelDownloadUrl=null;
+function mmDownloadExcel(buffer,fileName){
+ if(!buffer?.byteLength)throw new Error('Không tạo được nội dung Excel.');
+ const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ if(mmExcelDownloadUrl)URL.revokeObjectURL(mmExcelDownloadUrl);
+ mmExcelDownloadUrl=URL.createObjectURL(blob);
+ let box=$('mmExcelDownloadNotice');
+ if(!box){
+  box=document.createElement('div');box.id='mmExcelDownloadNotice';
+  box.setAttribute('role','status');
+  box.style.cssText='position:fixed;bottom:12px;right:12px;left:auto;width:min(420px,calc(100% - 24px));padding:14px;background:white;border:1px solid #94a3b8;box-shadow:0 4px 18px #0003;border-radius:8px;z-index:10001;overflow-wrap:anywhere';
+  document.body.appendChild(box);
+ }
+ box.replaceChildren();
+ const msg=document.createElement('div');msg.textContent='Đã tạo file Excel. Nếu chưa tải xuống, bấm vào tên file bên dưới.';
+ const a=document.createElement('a');a.href=mmExcelDownloadUrl;a.download=fileName;a.textContent=fileName;a.style.cssText='display:block;margin:8px 0;color:#1d4ed8;font-weight:bold';
+ const close=document.createElement('button');close.type='button';close.className='gray';close.textContent='Đóng';close.onclick=()=>{box.hidden=true};
+ box.append(msg,a,close);box.hidden=false;
+ a.click();
+}
+async function mmSaveExcel(wb,name){mmDownloadExcel(await wb.xlsx.writeBuffer(),name)}
+async function mmSimpleExcel(sheet,headers,rows,widths,name,options={}){
+ const wb=new MMExcel.Workbook(),ws=wb.addWorksheet(sheet);
+ ws.columns=widths.map(width=>({width}));
+ if(options.title){ws.mergeCells(1,1,1,headers.length);ws.getCell(1,1).value=options.title;ws.getCell(1,1).font={name:'Times New Roman',size:14,bold:true};ws.getRow(1).height=25}
+ ws.addRow(headers);
+ rows.forEach(row=>ws.addRow(row));
+ if(options.filter){const headerRow=options.title?2:1;ws.autoFilter={from:{row:headerRow,column:1},to:{row:headerRow+rows.length,column:headers.length}}}
+ if(options.freeze)ws.views=[{state:'frozen',xSplit:5,ySplit:2}];
+ await mmSaveExcel(wb,name);
+}
+async function mmExportAction(button,action){
+ if(button?.disabled)return;
+ const old=button?.textContent;
+ if(button){button.disabled=true;button.textContent='Đang tạo Excel...'}
+ try{await action()}catch(err){console.error('Lỗi tải Excel:',err);alert('Không thể tải Excel: '+(err?.message||err)+'. Vui lòng thử lại.')}
+ finally{if(button){button.disabled=false;button.textContent=old}}
+}
+// Đọc tất cả các trang dữ liệu; tránh giới hạn mặc định 1.000 dòng của Supabase.
+async function mmFetchExportRows(factory){
+ if(!client)throw new Error('Chưa kết nối Supabase.');
+ const data=[];const pageSize=500;
+ for(let start=0;;start+=pageSize){
+  const result=await factory().range(start,start+pageSize-1);
+  if(result.error)throw result.error;
+  const rows=result.data||[];data.push(...rows);
+  if(rows.length<pageSize)break;
+ }
+ return {data,error:null};
+}
+let mmImportExcelPromise=null;
+async function mmEnsureImportExcel(){
+ if(window.XLSX)return window.XLSX;
+ if(!mmImportExcelPromise){
+  mmImportExcelPromise=(async()=>{
+   for(const src of ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js']){
+    try{
+     await new Promise((resolve,reject)=>{
+      const s=document.createElement('script');const timer=setTimeout(()=>{s.remove();reject(new Error('Timeout'))},12000);
+      s.src=src;s.onload=()=>{clearTimeout(timer);resolve()};s.onerror=()=>{clearTimeout(timer);s.remove();reject(new Error('CDN'))};document.head.appendChild(s);
+     });
+     if(window.XLSX)return window.XLSX;
+    }catch(_){}
+   }
+   throw new Error('Không tải được thư viện đọc Excel. Kiểm tra Internet rồi thử lại.');
+  })().catch(err=>{mmImportExcelPromise=null;throw err});
+ }
+ return mmImportExcelPromise;
+}
+
 let employees = [], allEmployees = [], reports = [], attendanceRecords = [], attendanceExcelRows = [], overtimeRecords = [], otStandards = [], attendanceDraft = new Map(), editingOtId = null, otDraft = new Map();
 const selectedAttendanceEmployees = new Set();
 let attendanceShift='day';
@@ -888,25 +1048,14 @@ document.querySelectorAll('.dashboard-click-card').forEach(card=>{
  card.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();open()}});
 });
 async function exportTeamSummaryExcel(){
- if(typeof ExcelJS==='undefined'){alert('Không tải được thư viện tạo bảng Excel. Vui lòng tải lại trang và thử lại.');return}
- try{
-  const btn=$('exportTeamSummary');
-  if(btn){btn.disabled=true;btn.textContent='Đang cập nhật dữ liệu...'}
-  await refreshDashboardReportData();
-  renderDashboard();
- }catch(err){
-  alert('Không thể cập nhật dữ liệu mới nhất trước khi xuất Excel: '+(err.message||err));
-  return;
- }finally{
-  const btn=$('exportTeamSummary');
-  if(btn){btn.disabled=false;btn.textContent='Tải Excel tổng hợp theo nhóm'}
- }
+ await refreshDashboardReportData();
+ renderDashboard();
  const rows=dashboardRows();
  const date=$('summaryDate').value;
  const dateText=date?date.split('-').reverse().join('/') : '';
  const teamOrder=mmSortTeams([...MM_TEAM_ORDER,...TEAMS]);
  const classOrder={'Chính Thức':0,'Thời Vụ':1,'Sinh Viên':2};
- const workbook=new ExcelJS.Workbook();
+ const workbook=new MMExcel.Workbook();
  workbook.creator='Hệ thống quản lý nhân lực MM';
  workbook.created=new Date();
 
@@ -1086,17 +1235,14 @@ async function exportTeamSummaryExcel(){
   ws.getColumn(c).width=Math.min(40,Math.max(11,Math.ceil(maxLen+3)));
  }
 
- const buffer=await workbook.xlsx.writeBuffer();
- const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
- const url=URL.createObjectURL(blob);
- const a=document.createElement('a');a.href=url;a.download=`Bao_cao_nhan_luc_MM_C_${date||'khong_ngay'}.xlsx`;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ await mmSaveExcel(workbook,`Bao_cao_nhan_luc_MM_C_${date||'khong_ngay'}.xlsx`);
 }
 async function refreshDashboardReportData(){
  const reportDate=$('summaryDate').value;
  if(!reportDate)throw new Error('Vui lòng chọn ngày báo cáo.');
  const [employeeResult,attendanceResult,groupResult]=await Promise.all([
-  client.from('employees').select('*').order('employee_code'),
-  client.from('employee_attendance').select('*').eq('attendance_date',reportDate),
+  mmFetchExportRows(()=>client.from('employees').select('*').order('employee_code').order('id')),
+  mmFetchExportRows(()=>client.from('employee_attendance').select('*').eq('attendance_date',reportDate).order('id')),
   client.from('employee_groups').select('name').order('name')
  ]);
  if(employeeResult.error)throw employeeResult.error;
@@ -1230,22 +1376,7 @@ $('cancelReportImagePreview').onclick=()=>$('reportImagePreviewModal').classList
 $('reportImagePreviewModal').addEventListener('click',ev=>{if(ev.target.id==='reportImagePreviewModal')$('reportImagePreviewModal').classList.add('hidden')});
 $('downloadReportImage').addEventListener('click',downloadWorkforceReportImage);
 
-$('exportTeamSummary').addEventListener('click',async()=>{
- try{
-  const btn=$('exportTeamSummary');
-  btn.disabled=true;
-  const oldText=btn.textContent;
-  btn.textContent='Đang tạo Excel...';
-  await exportTeamSummaryExcel();
-  btn.textContent=oldText;
-  btn.disabled=false;
- }catch(err){
-  console.error('Lỗi xuất Excel tổng hợp:',err);
-  alert('Không thể xuất Excel: '+(err?.message||err)+'. Vui lòng tải lại trang (Ctrl+F5) và thử lại.');
-  const btn=$('exportTeamSummary');
-  if(btn){btn.disabled=false;btn.textContent='Tải Excel tổng hợp theo nhóm';}
- }
-});
+$('exportTeamSummary').onclick=()=>mmExportAction($('exportTeamSummary'),exportTeamSummaryExcel);
 function renderTeamWorkChart(rows){
  const values=TEAMS.map(team=>{
   const group=rows.filter(e=>e.team===team);
@@ -1406,8 +1537,7 @@ function toggleEmployeeGroupManager(){
 }
 $('toggleGroupManagerTop').onclick=toggleEmployeeGroupManager;
 $('importEmployeeBtn').onclick=()=>$('excelFile').click();
-$('templateEmployeeBtn').onclick=()=>$('downloadTemplate').click();
-$('exportEmployeeBtn').onclick=()=>$('exportExcel').click();
+
 $('addGroup').onclick=async()=>{
  const name=$('groupName').value.trim();
  if(!name){alert('Vui lòng nhập tên nhóm.');return}
@@ -1823,6 +1953,7 @@ $('importAttendanceBtn').onclick=()=>$('attendanceExcelFile').click();
 $('attendanceExcelFile').addEventListener('change',async ev=>{
  const file=ev.target.files[0];if(!file)return;
  try{
+  await mmEnsureImportExcel();
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
   const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true});
   if(!raw.length)throw new Error('File không có dữ liệu.');
@@ -1858,27 +1989,28 @@ $('applyAttendanceExcel').onclick=async()=>{
 $('cancelAttendanceExcel').onclick=()=>{$('attendanceExcelFile').value='';$('attendanceExcelPreview').classList.add('hidden');attendanceExcelRows=[]};
 function exportAttendanceWorkbook(data,fileName){
  const headers=['Mã Nhân Viên','Nhân Viên','Nhóm','Trạng Thái Nghỉ','Ca'];
- const ws=XLSX.utils.json_to_sheet(data,{header:headers});
- ws['!cols']=[{wch:20},{wch:30},{wch:20},{wch:24},{wch:48}];
- const wb=XLSX.utils.book_new();
- XLSX.utils.book_append_sheet(wb,ws,'DiemDanh');
- XLSX.writeFile(wb,fileName);
+ return mmSimpleExcel('DiemDanh',headers,data.map(row=>headers.map(h=>row[h]??'')),[20,30,20,24,48],fileName);
 }
-$('attendanceTemplate').onclick=()=>{
+$('attendanceTemplate').onclick=()=>mmExportAction($('attendanceTemplate'),async()=>{
  const rows=[...employees].sort(mmCompareEmployees).slice(0,4).map(e=>({'Mã Nhân Viên':e.employee_code,'Nhân Viên':e.full_name,'Trạng Thái Nghỉ':'Đi Làm'}));
- exportAttendanceWorkbook(rows.length?rows:[{'Mã Nhân Viên':'NV001','Nhân Viên':'Nguyễn Văn A','Trạng Thái Nghỉ':'Đi Làm'}],'Mau_diem_danh_nhan_vien.xlsx');
-};
-$('attendanceExport').onclick=()=>{
+ await exportAttendanceWorkbook(rows.length?rows:[{'Mã Nhân Viên':'NV001','Nhân Viên':'Nguyễn Văn A','Trạng Thái Nghỉ':'Đi Làm'}],'Mau_diem_danh_nhan_vien.xlsx');
+});
+$('attendanceExport').onclick=()=>mmExportAction($('attendanceExport'),async()=>{
  const d=$('attendanceDate').value;
  if(!d){alert('Vui lòng chọn ngày điểm danh trước khi xuất Excel.');return}
  // Chỉ lấy nhân viên đang hoạt động và có dữ liệu điểm danh trong ngày đã chọn.
  // Nếu dữ liệu cũ có nhiều bản ghi cho cùng nhân viên/ngày, giữ bản cập nhật mới nhất.
- const activeEmployeeIds=new Set((allEmployees||[])
-  .filter(e=>e.is_active!==false)
-  .map(e=>String(e.id)));
+ const [employeeResult,attendanceResult]=await Promise.all([
+  mmFetchExportRows(()=>client.from('employees').select('*').order('id')),
+  mmFetchExportRows(()=>client.from('employee_attendance').select('*').eq('attendance_date',d).order('id'))
+ ]);
+ const activeById=new Map(employeeResult.data.filter(e=>e.is_active!==false&&!e.is_archived).map(e=>[String(e.id),e]));
+ const fresh=attendanceResult.data.filter(x=>activeById.has(String(x.employee_id))).map(x=>{
+  const e=activeById.get(String(x.employee_id));
+  return {...x,date:x.attendance_date,code:e.employee_code,name:e.full_name,team:e.team};
+ });
  const latestByEmployee=new Map();
- attendanceRecords
-  .filter(x=>x.date===d && activeEmployeeIds.has(String(x.employee_id)))
+ fresh
   .forEach(x=>{
    const key=String(x.employee_id);
    const current=latestByEmployee.get(key);
@@ -1912,8 +2044,8 @@ $('attendanceExport').onclick=()=>{
   return compareText(a['Mã Nhân Viên'],b['Mã Nhân Viên']);
  });
  if(!rows.length){alert(`Ngày ${d} chưa có nhân viên đang hoạt động nào được điểm danh.`);return}
- exportAttendanceWorkbook(rows,`Diem_danh_${d}.xlsx`);
-};
+ await exportAttendanceWorkbook(rows,`Diem_danh_${d}.xlsx`);
+});
 
 // ===== NHAP / XUAT EXCEL =====
 let excelRows=[];
@@ -1935,6 +2067,7 @@ function previewExcel(rows){
 $('excelFile').addEventListener('change',async ev=>{
  const file=ev.target.files[0];if(!file)return;
  try{
+  await mmEnsureImportExcel();
   const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array',cellDates:true});
   const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true});
   if(!raw.length)throw new Error('File không có dữ liệu.');
@@ -1994,17 +2127,18 @@ $('applyExcel').onclick=async()=>{
 };
 $('cancelExcel').onclick=()=>{$('excelFile').value='';$('excelPreview').classList.add('hidden');excelRows=[]};
 function exportWorkbook(data,fileName){
- const ws=XLSX.utils.json_to_sheet(data,{header:['Ngày vào Cty','Mã Nhân Viên','Họ Và tên','Chức danh','SĐT','Nhóm','Ca','Phân Loại']});
- ws['!cols']=[{wch:18},{wch:20},{wch:30},{wch:14},{wch:18},{wch:18},{wch:10},{wch:22}];
- const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'NhanVien');XLSX.writeFile(wb,fileName);
+ const headers=['Ngày vào Cty','Mã Nhân Viên','Họ Và tên','Chức danh','SĐT','Nhóm','Ca','Phân Loại'];
+ return mmSimpleExcel('NhanVien',headers,data.map(row=>headers.map(h=>row[h]??'')),[18,20,30,14,18,18,10,22],fileName);
 }
-$('downloadTemplate').onclick=()=>exportWorkbook([
+function mmEmployeeTemplate(){return exportWorkbook([
  {'Ngày vào Cty':'2020-01-15','Mã Nhân Viên':'NV001','Họ Và tên':'Nguyễn Văn A','Chức danh':'OP','SĐT':'0901234567','Nhóm':'Kitting','Ca':'C','Phân Loại':'Chính Thức'},
  {'Ngày vào Cty':'2021-02-01','Mã Nhân Viên':'NV002','Họ Và tên':'Trần Văn B','Chức danh':'Tech','SĐT':'0912345678','Nhóm':'Shipment','Ca':'A','Phân Loại':'Thời Vụ'},
  {'Ngày vào Cty':'2022-03-10','Mã Nhân Viên':'NV003','Họ Và tên':'Lê Văn C','Chức danh':'Staff','SĐT':'0987654321','Nhóm':'Rear','Ca':'B','Phân Loại':'Sinh Viên'},
  {'Ngày vào Cty':'2023-04-05','Mã Nhân Viên':'NV004','Họ Và tên':'Phạm Văn D','Chức danh':'OP','SĐT':'0909876543','Nhóm':'Office','Ca':'A','Phân Loại':'Chính Thức'}
-],'Mau_danh_sach_nhan_vien.xlsx');
-$('exportExcel').onclick=()=>exportWorkbook([...employees].sort(mmCompareEmployees).map(x=>({'Ngày vào Cty':x.hire_date||'','Mã Nhân Viên':x.employee_code,'Họ Và tên':x.full_name,'Chức danh':x.position||'','SĐT':x.phone||'','Nhóm':x.team,'Ca':String(x.shift||'A').toUpperCase(),'Phân Loại':x.classification||''})),'Danh_sach_nhan_vien.xlsx');
+].sort((a,b)=>mmCompareEmployees({team:a['Nhóm'],full_name:a['Họ Và tên']},{team:b['Nhóm'],full_name:b['Họ Và tên']})),'Mau_danh_sach_nhan_vien.xlsx')}
+async function mmEmployeeExport(){const result=await mmFetchExportRows(()=>client.from('employees').select('*').order('id'));return exportWorkbook(result.data.filter(x=>x.is_active!==false&&!x.is_archived).sort(mmCompareEmployees).map(x=>({'Ngày vào Cty':x.hire_date||'','Mã Nhân Viên':x.employee_code,'Họ Và tên':x.full_name,'Chức danh':x.position||'','SĐT':x.phone||'','Nhóm':x.team,'Ca':String(x.shift||'A').toUpperCase(),'Phân Loại':x.classification||''})),'Danh_sach_nhan_vien.xlsx')}
+for(const id of ['downloadTemplate','templateEmployeeBtn'])$(id).onclick=()=>mmExportAction($(id),mmEmployeeTemplate);
+for(const id of ['exportExcel','exportEmployeeBtn'])$(id).onclick=()=>mmExportAction($(id),mmEmployeeExport);
 
 $('empSearch').oninput=renderEmployees;
 $('empTeamFilter').onchange=renderEmployees;
@@ -2047,13 +2181,13 @@ function latestOtRowsPerEmployee(rows){
  }
  return [...latest.values()];
 }
-function actualOtRowsForDate(date){
- const eligible=workingEmployeesOn(date);
+function actualOtRowsForDate(date,sourceEmployees=employees,sourceAttendance=attendanceRecords,sourceOvertime=overtimeRecords){
+ const eligible=workingEmployeesOn(date,sourceEmployees,sourceAttendance);
  const rows=[];
  const used=new Set();
  eligible.forEach(employee=>{
   const code=String(employee.employee_code||'').trim().toUpperCase();
-  const matches=overtimeRecords.filter(row=>row.date===date&&(
+  const matches=sourceOvertime.filter(row=>row.date===date&&(
    String(row.employee_id)===String(employee.id) ||
    (code&&String(row.code||'').trim().toUpperCase()===code)
   ));
@@ -2074,10 +2208,10 @@ function actualOtRowsForDate(date){
 function latestOtRecordForEmployee(date,employeeId){
  return latestOtRowsPerEmployee(overtimeRecords.filter(x=>x.date===date&&String(x.employee_id)===String(employeeId)))[0]||null;
 }
-function otStandardTeams(){
+function otStandardTeams(sourceEmployees=employees){
  // Lấy nhóm trực tiếp từ danh mục nhóm được quản lý ở tab Nhân viên.
  const managed=Array.isArray(TEAMS)?TEAMS.filter(Boolean):[];
- const employeeTeams=employees.map(e=>e.team).filter(Boolean);
+ const employeeTeams=sourceEmployees.map(e=>e.team).filter(Boolean);
  const order=['Office','Kitting','Rear','Shipment','SEVT'];
  const all=[...new Set([...(managed.length?managed:employeeTeams)])];
  return all.sort((a,b)=>{
@@ -2147,7 +2281,7 @@ $('saveOtStandards').onclick=async()=>{
 };
 
 
-let otImageReportDate=null;
+let otImageReportDate=null,otExcelPreviewReportDate=null;
 function renderOtExcelPreview(){
  const from=otImageReportDate||$('otExportFromDate').value,to=otImageReportDate||$('otExportToDate').value;
  if(!from||!to){alert('Vui lòng chọn Từ ngày và Đến ngày.');return}
@@ -2224,7 +2358,7 @@ $('downloadOtImageReport').onclick=async()=>{
   }));
   otStandards=stdFresh.data||[];
   // Chỉ tạo ảnh sau khi đã tải lại đầy đủ nguồn dữ liệu mới nhất.
-  otImageReportDate=selectedDate;
+  otImageReportDate=selectedDate;otExcelPreviewReportDate=selectedDate;
   renderOtExcelPreview();
   buildOtImagePreview();
   otImageReportDate=null;
@@ -2238,7 +2372,7 @@ $('downloadOtImageReport').onclick=async()=>{
 const closeOtExcelPreview=()=> $('otExcelPreviewModal').classList.add('hidden');
 $('closeOtExcelPreview').onclick=closeOtExcelPreview;
 $('closeOtExcelPreview2').onclick=closeOtExcelPreview;
-$('downloadOtExcelFromPreview').onclick=()=>{closeOtExcelPreview();exportOtStandardsExcel();};
+$('downloadOtExcelFromPreview').onclick=()=>mmExportAction($('downloadOtExcelFromPreview'),()=>exportOtStandardsExcel(otExcelPreviewReportDate,otExcelPreviewReportDate));
 
 function buildOtImagePreview(){
  const reportDate=otImageReportDate;
@@ -2334,36 +2468,36 @@ function otExportShift(records,date,id){
 }
 async function exportOtEmployeeListExcel(){
  const button=$('exportOtEmployeeListExcel');
+ if(button.disabled)return;
  const oldText=button?.textContent||'Tải Excel danh sách nhân viên OT';
  const from=$('otExportFromDate').value,to=$('otExportToDate').value;
  if(!from||!to){alert('Vui lòng chọn Từ ngày và Đến ngày.');return}
  if(from>to){alert('Từ ngày không được lớn hơn Đến ngày.');return}
- if(typeof ExcelJS==='undefined'){alert('Không tải được thư viện Excel. Hãy tải lại trang rồi thử lại.');return}
  try{
   if(button){button.disabled=true;button.textContent='Đang cập nhật dữ liệu...'}
   const [otFresh,attendanceFresh,employeeFresh]=await Promise.all([
-   client.from('employee_overtime').select('*, employees(employee_code,full_name,team)')
+   mmFetchExportRows(()=>client.from('employee_overtime').select('*, employees(employee_code,full_name,team)')
     .gte('overtime_date',from).lte('overtime_date',to)
     .order('overtime_date',{ascending:false})
     .order('updated_at',{ascending:false,nullsFirst:false})
-    .order('created_at',{ascending:false,nullsFirst:false}),
-   client.from('employee_attendance').select('*, employees(employee_code,full_name,team)')
-    .gte('attendance_date',from).lte('attendance_date',to),
-   client.from('employees').select('*')
+    .order('created_at',{ascending:false,nullsFirst:false}).order('id')),
+   mmFetchExportRows(()=>client.from('employee_attendance').select('*, employees(employee_code,full_name,team)')
+    .gte('attendance_date',from).lte('attendance_date',to).order('id')),
+   mmFetchExportRows(()=>client.from('employees').select('*').order('id'))
   ]);
   if(otFresh.error)throw otFresh.error;
   if(attendanceFresh.error)throw attendanceFresh.error;
   if(employeeFresh.error)throw employeeFresh.error;
-  allEmployees=employeeFresh.data||[];
-  employees=allEmployees.filter(e=>e.is_active!==false&&!e.is_archived);
-  const employeeById=new Map(allEmployees.map(e=>[String(e.id),e]));
-  attendanceRecords=(attendanceFresh.data||[]).map(x=>{
+  const exportAllEmployees=employeeFresh.data||[];
+  const exportEmployees=exportAllEmployees.filter(e=>e.is_active!==false&&!e.is_archived);
+  const employeeById=new Map(exportAllEmployees.map(e=>[String(e.id),e]));
+  const exportAttendance=(attendanceFresh.data||[]).map(x=>{
    const e=employeeById.get(String(x.employee_id))||{};
    return {id:x.id,date:x.attendance_date,employee_id:x.employee_id,status:x.status,shift:x.shift||'day',
     code:e.employee_code||x.employees?.employee_code||'',name:e.full_name||x.employees?.full_name||'',
     team:e.team||x.employees?.team||'',created_at:x.created_at||'',updated_at:x.updated_at||''};
   });
-  overtimeRecords=(otFresh.data||[]).map(x=>{
+  const exportOvertime=(otFresh.data||[]).map(x=>{
    const e=employeeById.get(String(x.employee_id))||{};
    return {id:x.id,date:x.overtime_date,employee_id:x.employee_id,hours:x.hours,note:x.note||'',
     code:e.employee_code||x.employees?.employee_code||'',name:e.full_name||x.employees?.full_name||'',
@@ -2374,7 +2508,7 @@ async function exportOtEmployeeListExcel(){
    days.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
   }
   let rows=[];
-  days.forEach(day=>actualOtRowsForDate(day).forEach(record=>{
+  days.forEach(day=>actualOtRowsForDate(day,exportEmployees,exportAttendance,exportOvertime).forEach(record=>{
    const emp=employeeById.get(String(record.employee_id))||{};
    rows.push({date:day,code:record.code||emp.employee_code||'',name:record.name||emp.full_name||'',
     team:record.team||emp.team||'',shift:otExportShift(attendanceFresh.data||[],day,record.employee_id),classification:emp.classification||'',hours:normalizeOtHour(record.hours),
@@ -2386,13 +2520,13 @@ async function exportOtEmployeeListExcel(){
    (groupOrder.indexOf(a.team)<0?groupOrder.length:groupOrder.indexOf(a.team))-(groupOrder.indexOf(b.team)<0?groupOrder.length:groupOrder.indexOf(b.team))||
    (classOrder[a.classification]??99)-(classOrder[b.classification]??99)||
    a.name.localeCompare(b.name,'vi',{sensitivity:'base'})||a.code.localeCompare(b.code,'en',{numeric:true}));
-  const wb=new ExcelJS.Workbook();wb.creator='Hệ thống quản lý nhân lực MM';wb.created=new Date();
+  const wb=new MMExcel.Workbook();wb.creator='Hệ thống quản lý nhân lực MM';wb.created=new Date();
   const ws=wb.addWorksheet('Danh sach nhan vien OT');
   ws.columns=[
-   {header:'Ngày OT',key:'date',width:15},{header:'Mã nhân viên',key:'code',width:18},
-   {header:'Họ và tên',key:'name',width:28},{header:'Nhóm',key:'team',width:16},
-   {header:'Ca làm việc',key:'shift',width:18},{header:'Phân loại',key:'classification',width:18},{header:'Số giờ OT',key:'hours',width:14},
-   {header:'Ghi chú',key:'note',width:18},{header:'Trạng thái',key:'status',width:16}
+   {key:'date',width:15},{key:'code',width:18},
+   {key:'name',width:28},{key:'team',width:16},
+   {key:'shift',width:18},{key:'classification',width:18},{key:'hours',width:14},
+   {key:'note',width:18},{key:'status',width:16}
   ];
   ws.mergeCells('A1:I1');ws.getCell('A1').value='DANH SÁCH NHÂN VIÊN ĐĂNG KÝ OT';
   ws.getCell('A1').font={name:'Times New Roman',size:15,bold:true,color:{argb:'FF17365D'}};
@@ -2405,16 +2539,12 @@ async function exportOtEmployeeListExcel(){
   rows.forEach(row=>{
    const r=ws.addRow([row.date,row.code,row.name,row.team,row.shift,row.classification,row.hours??'',row.note,row.status]);
    r.eachCell(c=>{c.font={name:'Times New Roman',size:11};c.alignment={vertical:'middle',horizontal:'left'};c.border={bottom:{style:'thin',color:{argb:'FFD7E0EA'}}}});
-   r.getCell(7).numFmt='0.##';
+   r.getCell(7).numFmt='General';
   });
   if(!rows.length){const r=ws.addRow(['','','','Không có nhân viên OT đã lưu trong khoảng ngày này']);r.getCell(4).font={italic:true,color:{argb:'FF64748B'}}}
   ws.autoFilter={from:{row:4,column:1},to:{row:4+Math.max(rows.length,1),column:9}};
   ws.views=[{state:'frozen',ySplit:4}];
-  const buffer=await wb.xlsx.writeBuffer();
-  const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=`Danh_sach_nhan_vien_OT_${from}_den_${to}.xlsx`;
-  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  await mmSaveExcel(wb,`Danh_sach_nhan_vien_OT_${from}_den_${to}.xlsx`);
  }catch(err){
   console.error('Lỗi xuất danh sách nhân viên OT:',err);
   alert('Không thể cập nhật dữ liệu mới nhất hoặc xuất danh sách OT: '+(err.message||err));
@@ -2424,48 +2554,47 @@ async function exportOtEmployeeListExcel(){
 }
 $('exportOtEmployeeListExcel').addEventListener('click',exportOtEmployeeListExcel);
 
-async function exportOtStandardsExcel(){
- if(typeof ExcelJS==='undefined'){alert('Không tải được thư viện Excel. Hãy tải lại trang rồi thử lại.');return}
- const from=$('otExportFromDate').value,to=$('otExportToDate').value;
+async function exportOtStandardsExcel(previewFrom,previewTo){
+ const from=typeof previewFrom==='string'?previewFrom:$('otExportFromDate').value,to=typeof previewTo==='string'?previewTo:$('otExportToDate').value;
  if(!from||!to){alert('Vui lòng chọn Từ ngày và Đến ngày.');return}
  if(from>to){alert('Từ ngày không được lớn hơn Đến ngày.');return}
+ const button=$('exportOtStandardsExcel');
+ if(button.disabled)return;
+ const oldText=button.textContent;
+ button.disabled=true;button.textContent='Đang xuất Excel...';
  try{
   const [otFresh,stdFresh,attendanceFresh,employeeFresh]=await Promise.all([
-   client.from('employee_overtime')
+   mmFetchExportRows(()=>client.from('employee_overtime')
     .select('*, employees(employee_code,full_name,team)')
     .gte('overtime_date',from).lte('overtime_date',to)
     .order('overtime_date',{ascending:false})
     .order('updated_at',{ascending:false,nullsFirst:false})
-    .order('created_at',{ascending:false,nullsFirst:false}),
-   client.from('employee_ot_standards')
+    .order('created_at',{ascending:false,nullsFirst:false}).order('id')),
+   mmFetchExportRows(()=>client.from('employee_ot_standards')
     .select('*')
-    .gte('standard_date',from).lte('standard_date',to),
-   client.from('employee_attendance')
+    .gte('standard_date',from).lte('standard_date',to).order('standard_date').order('team').order('hour_code')),
+   mmFetchExportRows(()=>client.from('employee_attendance')
     .select('*, employees(employee_code,full_name,team)')
-    .gte('attendance_date',from).lte('attendance_date',to),
-   client.from('employees').select('*')
+    .gte('attendance_date',from).lte('attendance_date',to).order('id')),
+   mmFetchExportRows(()=>client.from('employees').select('*').order('id'))
   ]);
   if(otFresh.error)throw otFresh.error;
   if(stdFresh.error)throw stdFresh.error;
   if(attendanceFresh.error)throw attendanceFresh.error;
   if(employeeFresh.error)throw employeeFresh.error;
-  allEmployees=employeeFresh.data||[];
-  employees=allEmployees.filter(x=>x.is_active!==false&&!x.is_archived);
-  attendanceRecords=(attendanceFresh.data||[]).map(x=>({
+  const exportAllEmployees=employeeFresh.data||[];
+  const exportEmployees=exportAllEmployees.filter(x=>x.is_active!==false&&!x.is_archived);
+  const exportAttendance=(attendanceFresh.data||[]).map(x=>({
    id:x.id,date:x.attendance_date,employee_id:x.employee_id,status:x.status,shift:x.shift||'day',
    code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',
    created_at:x.created_at||'',updated_at:x.updated_at||''
   }));
-  overtimeRecords=(otFresh.data||[]).map(x=>({
+  const exportOvertime=(otFresh.data||[]).map(x=>({
    id:x.id,date:x.overtime_date,employee_id:x.employee_id,hours:x.hours,
    note:x.note||'',code:x.employees?.employee_code||'',name:x.employees?.full_name||'',
    team:x.employees?.team||'',created_at:x.created_at||'',updated_at:x.updated_at||''
   }));
-  otStandards=stdFresh.data||[];
- }catch(err){
-  alert('Không thể cập nhật dữ liệu OT/điểm danh/nhân viên mới nhất để xuất Excel: '+(err.message||err));
-  return;
- }
+  const exportStandards=stdFresh.data||[];
  // Cùng cách tính với bảng "BÁO CÁO TIÊU CHUẨN OT CA C":
  // mỗi ngày chỉ lấy nhân viên đang hoạt động, có điểm danh đủ điều kiện,
  // một đăng ký OT mới nhất/người và tiêu chuẩn mới nhất theo từng nhóm/mức giờ.
@@ -2475,13 +2604,13 @@ async function exportOtStandardsExcel(){
   reportDays.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
  }
  const hrs=OT_REPORT_HOURS;
- const teams=otStandardTeams();
+ const teams=otStandardTeams(exportEmployees);
  const rows=teams.map(team=>{
   const standard=hrs.map(()=>0),actual=hrs.map(()=>0);
   let standardHours=0,actualHours=0;
   reportDays.forEach(day=>{
-   const dayStandards=latestStandardRows(otStandards.filter(x=>x.standard_date===day&&x.team===team));
-   const dayActual=actualOtRowsForDate(day).filter(x=>x.team===team);
+   const dayStandards=latestStandardRows(exportStandards.filter(x=>x.standard_date===day&&x.team===team));
+   const dayActual=actualOtRowsForDate(day,exportEmployees,exportAttendance,exportOvertime).filter(x=>x.team===team);
    hrs.forEach((h,i)=>{
     const latest=dayStandards.filter(x=>sameOtHour(x.hour_code,h));
     if(latest.length)standard[i]+=Number(latest[latest.length-1].standard_count)||0;
@@ -2500,7 +2629,7 @@ async function exportOtStandardsExcel(){
  const totalAct=hrs.map((h,i)=>rows.reduce((sum,r)=>sum+r.actual[i],0));
  const totalStdHours=rows.reduce((sum,r)=>sum+r.standardHours,0);
  const totalActHours=rows.reduce((sum,r)=>sum+r.actualHours,0);
- const wb=new ExcelJS.Workbook();wb.creator='Hệ thống quản lý nhân lực MM';wb.created=new Date();
+ const wb=new MMExcel.Workbook();wb.creator='Hệ thống quản lý nhân lực MM';wb.created=new Date();
  const ws=wb.addWorksheet('Bao cao OT');ws.views=[{showGridLines:false}];
  ws.columns=[{width:15},...Array.from({length:6},()=>({width:10})),{width:9},...Array.from({length:6},()=>({width:10})),{width:9},{width:9}];
  const black={style:'thin',color:{argb:'FF000000'}};
@@ -2518,7 +2647,7 @@ async function exportOtStandardsExcel(){
  ws.mergeCells('A3:A4');ws.getCell('A3').value='Nhóm';
  ws.mergeCells('B3:G3');ws.getCell('B3').value='Tiêu Chuẩn';
  ws.mergeCells('H3:H4');ws.getCell('H3').value='Tổng giờ OT';
- ws.mergeCells('I3:N3');ws.getCell('K3').value='Thực Tế';
+ ws.mergeCells('I3:N3');ws.getCell('I3').value='Thực Tế';
  ws.mergeCells('O3:O4');ws.getCell('O3').value='Tổng giờ OT';
  ws.mergeCells('P3:P4');ws.getCell('P3').value='GAP';
  hrs.forEach((h,i)=>{ws.getCell(4,2+i).value=Number(h);ws.getCell(4,9+i).value=Number(h);});
@@ -2533,9 +2662,9 @@ async function exportOtStandardsExcel(){
  const displayNegativeCells=row=>{
   row.eachCell(cell=>{
    if(typeof cell.value==='number'&&cell.value<0){
-    const absolute=Math.abs(cell.value);
-    const text=absolute.toLocaleString('vi-VN',{maximumFractionDigits:2});
-    cell.value=`(${text})`;
+    const decimalCount=(String(Math.abs(cell.value)).split('.')[1]||'').length;
+    const numericFmt=decimalCount?'0.'+'0'.repeat(decimalCount):'0';
+    cell.numFmt=numericFmt+';[Red]('+numericFmt+')';
     cell.font={name:'Times New Roman',size:14,color:{argb:'FFDC2626'},bold:true};
    }else{
     cell.font={name:'Times New Roman',size:14};
@@ -2557,7 +2686,7 @@ async function exportOtStandardsExcel(){
  // giữ toàn bộ báo cáo trong duy nhất một worksheet.
  const detailRecords=[];
  reportDays.forEach(day=>{
-  actualOtRowsForDate(day).forEach(record=>{
+  actualOtRowsForDate(day,exportEmployees,exportAttendance,exportOvertime).forEach(record=>{
    detailRecords.push({
     date:day,code:record.code||'',name:record.name||'',team:record.team||'',
     shift:otExportShift(attendanceFresh.data||[],day,record.employee_id),hours:normalizeOtHour(record.hours)??record.hours??'',note:record.note||'',
@@ -2628,7 +2757,7 @@ async function exportOtStandardsExcel(){
  // Sheet 2: tổng số giờ OT theo từng nhân viên trong khoảng ngày đã chọn.
  // Không đưa dữ liệu nhóm SEVT vào bảng tổng hợp.
  const employeeOtTotals=new Map();
- detailRecords.filter(record=>record.team!=='SEVT').forEach(record=>{
+ detailRecords.filter(record=>String(record.team||'').trim().toUpperCase()!=='SEVT').forEach(record=>{
   const key=[record.code,record.name,record.team].join('|');
   const current=employeeOtTotals.get(key)||{
    code:record.code,name:record.name,team:record.team,total:0,day:0,night:0,unknown:0
@@ -2678,12 +2807,11 @@ async function exportOtStandardsExcel(){
  summaryTotal.getCell(3).numFmt='General';
  summaryTotal.getCell(3).alignment={vertical:'middle',horizontal:'right'};
 
- wb.xlsx.writeBuffer().then(buf=>{
-  const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
-  a.download=`Bao_cao_tieu_chuan_OT_ca_C_${from}_den_${to}.xlsx`;a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
- }).catch(err=>alert('Xuất Excel thất bại: '+err.message));
+ await mmSaveExcel(wb,`Bao_cao_tieu_chuan_OT_ca_C_${from}_den_${to}.xlsx`);
+ }catch(err){
+ console.error('Lỗi xuất toàn bộ OT:',err);
+ alert('Xuất Excel thất bại: '+(err.message||err));
+ }finally{button.disabled=false;button.textContent=oldText;}
 }
 const todayForOtExport=new Date().toLocaleDateString('en-CA');
 $('otExportFromDate').value=todayForOtExport;
@@ -2712,9 +2840,9 @@ $('otQuickHours').onchange=()=>{
 $('otDate').value=new Date().toLocaleDateString('en-CA');
 $('otFilterDate').value=new Date().toLocaleDateString('en-CA');
 
-function workingEmployeesOn(date){
- const ids=new Set(attendanceRecords.filter(x=>x.date===date&&(x.status==='Đi Làm'||x.status==='Nghỉ Nửa Ngày Đầu')).map(x=>String(x.employee_id)));
- return employees.filter(e=>e.is_active!==false&&ids.has(String(e.id)));
+function workingEmployeesOn(date,sourceEmployees=employees,sourceAttendance=attendanceRecords){
+ const ids=new Set(sourceAttendance.filter(x=>x.date===date&&(x.status==='Đi Làm'||x.status==='Nghỉ Nửa Ngày Đầu')).map(x=>String(x.employee_id)));
+ return sourceEmployees.filter(e=>e.is_active!==false&&!e.is_archived&&ids.has(String(e.id)));
 }
 function otDraftKey(date,id){return date+'|'+String(id)}
 function initOtDraftForDate(date){
@@ -2958,22 +3086,16 @@ $('mboSearch').oninput=renderMbo;
 $('mboTeamFilter').onchange=renderMbo;
 $('mboRefresh').onclick=async()=>{if(!requireMboAdmin())return;await loadAll();await loadMboGrades();renderMbo()};
 $('mboBody').addEventListener('change',e=>{if(e.target.matches('select[data-mbo-employee]'))saveMboGrade(e.target)});
-function exportMboExcel(){
+async function exportMboExcel(){
  if(!requireMboAdmin())return;
  const year=mboYear(), rows=mboRows.map((e,i)=>({
   'STT':i+1,'ID':e.employee_code||'','Họ Tên':e.full_name||'','Nhóm':e.team||'','Ca':e.shift||'C',
   ...Object.fromEntries(Array.from({length:12},(_,idx)=>[`T${idx+1}`,mboGrades.get(`${e.id}|${year}|${idx+1}`)||'']))
  }));
  const headers=['STT','ID','Họ Tên','Nhóm','Ca',...Array.from({length:12},(_,i)=>`T${i+1}`)];
- const ws=XLSX.utils.aoa_to_sheet([[`ĐÁNH GIÁ MBO MM CA C NĂM ${year}`],headers,...rows.map(r=>headers.map(h=>r[h]??''))]);
- ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:16}}];
- ws['!cols']=[{wch:7},{wch:14},{wch:26},{wch:16},{wch:8},...Array(12).fill({wch:9})];
- ws['!autofilter']={ref:`A2:Q${Math.max(2,rows.length+2)}`};
- ws['!freeze']={xSplit:5,ySplit:2,topLeftCell:'F3',activePane:'bottomRight',state:'frozen'};
- const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'MBO');
- XLSX.writeFile(wb,`Danh_gia_MBO_MM_Ca_C_${year}.xlsx`);
+ await mmSimpleExcel('MBO',headers,rows.map(r=>headers.map(h=>r[h]??'')),[7,14,26,16,8,...Array(12).fill(9)],`Danh_gia_MBO_MM_Ca_C_${year}.xlsx`,{title:`ĐÁNH GIÁ MBO MM CA C NĂM ${year}`,filter:true,freeze:true});
 }
-$('mboExport').onclick=exportMboExcel;
+$('mboExport').onclick=()=>mmExportAction($('mboExport'),exportMboExcel);
 
 function activateView(viewName, remember=true){
  if(viewName==='mbo'&&!requireMboAdmin())viewName='dashboard';
