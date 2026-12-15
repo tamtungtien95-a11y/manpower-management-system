@@ -351,14 +351,6 @@ img, svg, canvas { max-width: 100%; }
 
 
 @media(max-width:760px){
- #otMultiDayPanel{padding:10px!important}
- #otMultiDayPanel .toolbar{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important}
- #otMultiDayPanel .toolbar>b{grid-column:1/-1}
- #otMultiDayPanel label{font-size:12px}
- #otMultiDayPanel input{width:100%!important;box-sizing:border-box}
- #otMultiDayPanel button{font-size:12px;padding:8px 6px;min-height:38px}
- #otMultiDayPanel .scroll{overflow-x:auto!important}
- #otMultiTable{min-width:720px}
 }
 
 
@@ -412,9 +404,6 @@ img, svg, canvas { max-width: 100%; }
   #overtime #otStandardTable { min-width:1250px !important; }
   #overtime #otStandardTable th, #overtime #otStandardTable td { white-space:normal; }
   #overtime #otStandardTable .ot-standard-input { min-height:38px; font-size:16px !important; }
-  #otMultiDayPanel .toolbar { display:grid !important; grid-template-columns:1fr 1fr !important; }
-  #otMultiDayPanel .toolbar > * { min-width:0 !important; }
-  #otMultiDayPanel .toolbar button { width:100%; }
 
   /* Employee form and attendance inputs */
   #employees input, #employees select, #attendance input, #attendance select,
@@ -581,26 +570,9 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #overtime #otBody tr.ot-employee-row td:nth-child(10) button{width:100%}
  #overtime .scroll:has(#otBody) table{min-width:0!important;width:100%!important}
  #overtime .scroll:has(#otBody) thead{display:none}
- #overtime #otMultiTable{min-width:0!important;width:100%!important}
- #overtime #otMultiTable thead{display:none}
- #overtime #otMultiBody tr.ot-multiday-row{
-   display:grid!important;grid-template-columns:1fr 1fr;gap:7px 10px;
-   padding:11px;margin:9px 0;border:1px solid #dbe3ee;border-radius:11px;background:#fff;
- }
- #overtime #otMultiBody tr.ot-multiday-row td{
-   display:flex!important;flex-direction:column;gap:3px;padding:2px;border:0;
-   font-size:13px;min-width:0;overflow-wrap:anywhere;
- }
- #overtime #otMultiBody tr.ot-multiday-row td:before{
-   content:attr(data-label);font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;
- }
- #overtime #otMultiBody tr.ot-multiday-row td:nth-child(4){font-weight:700;color:#17365d}
- #overtime #otMultiSummary{padding:9px;background:#eff6ff;border-radius:8px}
  #overtime #otSelectedCount{display:block;width:100%;padding:8px;background:#eff6ff;border-radius:8px}
  #overtime #otQuickHours{width:100%!important}
  #overtime #otSaveAll{width:100%;min-height:46px}
- #overtime #otMultiDayPanel .toolbar{display:grid!important;grid-template-columns:1fr!important}
- #overtime #otMultiDayPanel .toolbar > *{width:100%!important}
 }
 
 
@@ -1228,19 +1200,6 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
   <div class="scroll"><table><thead><tr><th><input type="checkbox" id="otSelectAll" aria-label="Chọn tất cả nhân viên OT đang hiển thị" title="Chọn tất cả nhân viên OT đang hiển thị" style="width:auto"></th><th>STT</th><th>Mã nhân viên</th><th>Họ và tên</th><th>Nhóm</th><th>Số giờ OT</th><th>Ghi chú</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="otBody"></tbody></table></div>
  </div>
  
-<div class="panel" id="otMultiDayPanel">
- <div class="toolbar" style="display:flex;align-items:end;gap:10px;flex-wrap:wrap">
-  <b style="font-size:16px">TẢI DỮ LIỆU NHÂN VIÊN OT NHIỀU NGÀY</b>
-  <label style="margin:0">Từ ngày <input type="date" id="otMultiFrom" style="width:155px"></label>
-  <label style="margin:0">Đến ngày <input type="date" id="otMultiTo" style="width:155px"></label>
-  <button type="button" id="loadOtMultiDay">Tải dữ liệu nhiều ngày</button>
-  <button type="button" id="exportOtMultiDay" class="gray" disabled>Xuất Excel danh sách</button>
- </div>
- <p class="note" style="margin:8px 0">Hiển thị các lượt OT đã lưu trong khoảng ngày đã chọn, mỗi dòng là một nhân viên trong một ngày.</p>
- <div id="otMultiSummary" class="note" style="margin:8px 0">Chưa tải dữ liệu.</div>
- <div class="scroll"><table id="otMultiTable"><thead><tr><th>STT</th><th>Ngày OT</th><th>Mã nhân viên</th><th>Họ và tên</th><th>Nhóm</th><th>Số giờ OT</th><th>Ghi chú</th></tr></thead><tbody id="otMultiBody"><tr><td colspan="7">Chọn khoảng ngày rồi nhấn Tải dữ liệu nhiều ngày.</td></tr></tbody></table></div>
-</div>
-
 <div class="panel" style="display:none"><div class="toolbar"><b>Lịch sử OT đã lưu</b><div class="actions"><input type="date" id="otFilterDate" aria-label="Lọc ngày OT"><select id="otFilterTeam" aria-label="Lọc nhóm lịch sử"><option value="">Tất cả nhóm</option></select><input id="otHistorySearch" placeholder="Tìm mã hoặc họ tên"></div></div>
   <div class="scroll"><table><thead><tr><th>STT</th><th>Ngày</th><th>Mã nhân viên</th><th>Họ và tên</th><th>Nhóm</th><th>Số giờ OT</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="otHistoryBody"></tbody></table></div>
  </div>
@@ -2897,6 +2856,11 @@ function buildOtImagePreview(){
 $('downloadOtImageFromPreview').onclick=buildOtImagePreview;
 
 
+function otExportShift(records,date,id){
+ const matches=records.filter(r=>r.attendance_date===date&&String(r.employee_id)===String(id)&&['Đi Làm','Nghỉ Nửa Ngày Đầu'].includes(r.status));
+ matches.sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||'')));
+ return matches[0]?.shift==='day'?'Ca ngày':matches[0]?.shift==='night'?'Ca đêm':'Chưa xác định';
+}
 async function exportOtEmployeeListExcel(){
  const button=$('exportOtEmployeeListExcel');
  const oldText=button?.textContent||'Tải Excel danh sách nhân viên OT';
@@ -2942,7 +2906,7 @@ async function exportOtEmployeeListExcel(){
   days.forEach(day=>actualOtRowsForDate(day).forEach(record=>{
    const emp=employeeById.get(String(record.employee_id))||{};
    rows.push({date:day,code:record.code||emp.employee_code||'',name:record.name||emp.full_name||'',
-    team:record.team||emp.team||'',classification:emp.classification||'',hours:normalizeOtHour(record.hours),
+    team:record.team||emp.team||'',shift:otExportShift(attendanceFresh.data||[],day,record.employee_id),classification:emp.classification||'',hours:normalizeOtHour(record.hours),
     note:record.note||'',status:'Đã lưu'});
   }));
   const groupOrder=['Office','Kitting','Rear','Shipment','SEVT'];
@@ -2956,24 +2920,24 @@ async function exportOtEmployeeListExcel(){
   ws.columns=[
    {header:'Ngày OT',key:'date',width:15},{header:'Mã nhân viên',key:'code',width:18},
    {header:'Họ và tên',key:'name',width:28},{header:'Nhóm',key:'team',width:16},
-   {header:'Phân loại',key:'classification',width:18},{header:'Số giờ OT',key:'hours',width:14},
+   {header:'Ca làm việc',key:'shift',width:18},{header:'Phân loại',key:'classification',width:18},{header:'Số giờ OT',key:'hours',width:14},
    {header:'Ghi chú',key:'note',width:18},{header:'Trạng thái',key:'status',width:16}
   ];
-  ws.mergeCells('A1:H1');ws.getCell('A1').value='DANH SÁCH NHÂN VIÊN ĐĂNG KÝ OT';
+  ws.mergeCells('A1:I1');ws.getCell('A1').value='DANH SÁCH NHÂN VIÊN ĐĂNG KÝ OT';
   ws.getCell('A1').font={name:'Times New Roman',size:15,bold:true,color:{argb:'FF17365D'}};
-  ws.mergeCells('A2:H2');ws.getCell('A2').value=`Thời gian báo cáo: ${from.split('-').reverse().join('/')} đến ${to.split('-').reverse().join('/')}`;
+  ws.mergeCells('A2:I2');ws.getCell('A2').value=`Thời gian báo cáo: ${from.split('-').reverse().join('/')} đến ${to.split('-').reverse().join('/')}`;
   ws.getCell('A2').font={name:'Times New Roman',size:12,bold:true};
   ws.addRow([]);
-  const header=ws.addRow(['Ngày OT','Mã nhân viên','Họ và tên','Nhóm','Phân loại','Số giờ OT','Ghi chú','Trạng thái']);
+  const header=ws.addRow(['Ngày OT','Mã nhân viên','Họ và tên','Nhóm','Ca làm việc','Phân loại','Số giờ OT','Ghi chú','Trạng thái']);
   header.height=28;
   header.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF17365D'}};c.alignment={vertical:'middle',horizontal:'center'};c.border={bottom:{style:'thin',color:{argb:'FF9EADBC'}}}});
   rows.forEach(row=>{
-   const r=ws.addRow([row.date,row.code,row.name,row.team,row.classification,row.hours??'',row.note,row.status]);
+   const r=ws.addRow([row.date,row.code,row.name,row.team,row.shift,row.classification,row.hours??'',row.note,row.status]);
    r.eachCell(c=>{c.font={name:'Times New Roman',size:11};c.alignment={vertical:'middle',horizontal:'left'};c.border={bottom:{style:'thin',color:{argb:'FFD7E0EA'}}}});
-   r.getCell(6).numFmt='0.##';
+   r.getCell(7).numFmt='0.##';
   });
   if(!rows.length){const r=ws.addRow(['','','','Không có nhân viên OT đã lưu trong khoảng ngày này']);r.getCell(4).font={italic:true,color:{argb:'FF64748B'}}}
-  ws.autoFilter={from:{row:4,column:1},to:{row:4+Math.max(rows.length,1),column:8}};
+  ws.autoFilter={from:{row:4,column:1},to:{row:4+Math.max(rows.length,1),column:9}};
   ws.views=[{state:'frozen',ySplit:4}];
   const buffer=await wb.xlsx.writeBuffer();
   const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -3125,7 +3089,7 @@ async function exportOtStandardsExcel(){
   actualOtRowsForDate(day).forEach(record=>{
    detailRecords.push({
     date:day,code:record.code||'',name:record.name||'',team:record.team||'',
-    hours:normalizeOtHour(record.hours)??record.hours??'',note:record.note||'',
+    shift:otExportShift(attendanceFresh.data||[],day,record.employee_id),hours:normalizeOtHour(record.hours)??record.hours??'',note:record.note||'',
     status:'Đã đăng ký'
    });
   });
@@ -3151,7 +3115,7 @@ async function exportOtStandardsExcel(){
   {label:'Nhóm',start:8,end:9},
   {label:'Số giờ OT',start:10,end:11},
   {label:'Ghi chú',start:12,end:13},
-  {label:'Trạng thái',start:14,end:16}
+  {label:'Ca làm việc',start:14,end:15},{label:'Trạng thái',start:16,end:16}
  ];
  detailGroups.forEach(g=>{
   if(g.end>g.start)ws.mergeCells(detailHeaderRow,g.start,detailHeaderRow,g.end);
@@ -3172,7 +3136,7 @@ async function exportOtStandardsExcel(){
    {value:record.team,start:8,end:9},
    {value:record.hours,start:10,end:11},
    {value:record.note,start:12,end:13},
-   {value:record.status,start:14,end:16}
+   {value:record.shift,start:14,end:15},{value:record.status,start:16,end:16}
   ];
   values.forEach(item=>{
    if(item.end>item.start)ws.mergeCells(rowNo,item.start,rowNo,item.end);
@@ -3196,9 +3160,10 @@ async function exportOtStandardsExcel(){
  detailRecords.filter(record=>record.team!=='SEVT').forEach(record=>{
   const key=[record.code,record.name,record.team].join('|');
   const current=employeeOtTotals.get(key)||{
-   code:record.code,name:record.name,team:record.team,total:0
+   code:record.code,name:record.name,team:record.team,total:0,day:0,night:0,unknown:0
   };
   current.total+=Number(normalizeOtHour(record.hours)||0);
+  current[record.shift==='Ca ngày'?'day':record.shift==='Ca đêm'?'night':'unknown']+=Number(normalizeOtHour(record.hours)||0);
   employeeOtTotals.set(key,current);
  });
  const summaryRows=[...employeeOtTotals.values()].sort((a,b)=>
@@ -3209,22 +3174,22 @@ async function exportOtStandardsExcel(){
  );
  const summaryWs=wb.addWorksheet('Tong OT nhan vien');
  summaryWs.views=[{showGridLines:false}];
- summaryWs.columns=[{header:'Họ và tên',key:'name',width:34},{header:'Nhóm',key:'team',width:20},{header:'OT',key:'ot',width:14}];
- summaryWs.mergeCells('A1:C1');
+ summaryWs.columns=[{header:'Họ và tên',key:'name',width:34},{header:'Nhóm',key:'team',width:20},{header:'OT',key:'ot',width:14},{header:'Ca ngày',width:14},{header:'Ca đêm',width:14},{header:'Chưa xác định',width:18}];
+ summaryWs.mergeCells('A1:F1');
  const displayDate=value=>{const parts=String(value||'').split('-');return parts.length===3?`${parts[2]}/${parts[1]}/${parts[0]}`:String(value||'');};
  summaryWs.getCell('A1').value=`TỔNG SỐ GIỜ OT THEO NHÂN VIÊN\nTừ ngày ${displayDate(from)} đến ngày ${displayDate(to)} (Không bao gồm SEVT)`;
  summaryWs.getCell('A1').font={name:'Times New Roman',size:13,bold:true,color:{argb:'FF17365D'}};
  summaryWs.getCell('A1').alignment={horizontal:'left',vertical:'middle',wrapText:true};
  summaryWs.getRow(1).height=42;
  const summaryHeader=summaryWs.getRow(2);
- ['Họ và tên','Nhóm','OT'].forEach((value,index)=>{
+ ['Họ và tên','Nhóm','OT','Ca ngày','Ca đêm','Chưa xác định'].forEach((value,index)=>{
   const cell=summaryHeader.getCell(index+1);cell.value=value;
   cell.font={name:'Times New Roman',size:12,bold:true,color:{argb:'FFFFFFFF'}};
   cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF17365D'}};
   cell.alignment=center;cell.border=border;
  });
  summaryRows.forEach(item=>{
-  const row=summaryWs.addRow([item.name,item.team,Number(item.total.toFixed(2))]);
+  const row=summaryWs.addRow([item.name,item.team,Number(item.total.toFixed(2)),Number(item.day.toFixed(2)),Number(item.night.toFixed(2)),Number(item.unknown.toFixed(2))]);
   row.eachCell(cell=>{
    cell.font={name:'Times New Roman',size:12};
    cell.alignment={vertical:'middle',horizontal:'left'};
@@ -3233,7 +3198,7 @@ async function exportOtStandardsExcel(){
   row.getCell(3).numFmt='General';
   row.getCell(3).alignment={vertical:'middle',horizontal:'right'};
  });
- const summaryTotal=summaryWs.addRow(['Tổng cộng','',Number(summaryRows.reduce((sum,item)=>sum+item.total,0).toFixed(2))]);
+ const summaryTotal=summaryWs.addRow(['Tổng cộng','',Number(summaryRows.reduce((sum,item)=>sum+item.total,0).toFixed(2)),... ['day','night','unknown'].map(k=>Number(summaryRows.reduce((sum,item)=>sum+item[k],0).toFixed(2)))]);
  summaryTotal.eachCell(cell=>{
   cell.font={name:'Times New Roman',size:12,bold:true};
   cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EFDA'}};
@@ -3473,56 +3438,6 @@ $('otSaveAll').onclick=async()=>{
  }finally{$('otSaveAll').disabled=false;$('otSaveAll').textContent='Lưu tất cả OT đã chọn'}
 };
 window.removeSavedOt=async id=>{if(!confirm('Xóa đăng ký OT này?'))return;const {error}=await client.from('employee_overtime').delete().eq('id',id);if(error){alert(error.message);return}await loadAll();renderOvertime()};
-
-
-let otMultiDayRows=[];
-function renderOtMultiDayRows(rows){
- otMultiDayRows=rows||[];
- $('otMultiBody').innerHTML=otMultiDayRows.map((r,i)=>`<tr class="ot-multiday-row">
-  <td data-label="STT">${i+1}</td><td data-label="Ngày OT">${safe(r.overtime_date||'')}</td><td data-label="Mã nhân viên">${safe(r.employees?.employee_code||'')}</td>
-  <td data-label="Họ và tên">${safe(r.employees?.full_name||'')}</td><td data-label="Nhóm">${safe(r.employees?.team||'')}</td>
-  <td data-label="Số giờ OT">${safe(r.hours||'')}</td><td data-label="Ghi chú">${safe(r.note||'—')}</td>
- </tr>`).join('')||'<tr><td colspan="7">Không có dữ liệu OT trong khoảng ngày đã chọn.</td></tr>';
- const people=new Set(otMultiDayRows.map(r=>String(r.employee_id)));
- $('otMultiSummary').textContent=`Tổng ${otMultiDayRows.length} lượt OT | ${people.size} nhân viên | ${$('otMultiFrom').value} đến ${$('otMultiTo').value}`;
- $('exportOtMultiDay').disabled=!otMultiDayRows.length;
-}
-$('loadOtMultiDay').onclick=async()=>{
- const from=$('otMultiFrom').value,to=$('otMultiTo').value;
- if(!from||!to){alert('Vui lòng chọn Từ ngày và Đến ngày.');return}
- if(from>to){alert('Từ ngày không được lớn hơn Đến ngày.');return}
- const btn=$('loadOtMultiDay');btn.disabled=true;btn.textContent='Đang tải...';
- try{
-  const {data,error}=await client.from('employee_overtime')
-   .select('id,employee_id,overtime_date,hours,note,updated_at,created_at,employees(employee_code,full_name,team)')
-   .gte('overtime_date',from).lte('overtime_date',to)
-   .order('overtime_date',{ascending:false})
-   .order('updated_at',{ascending:false,nullsFirst:false})
-   .order('created_at',{ascending:false,nullsFirst:false});
-  if(error)throw error;
-  const rows=(data||[]).sort((a,b)=>{
-   const d=String(b.overtime_date||'').localeCompare(String(a.overtime_date||''));if(d)return d;
-   return compareOtEmployeeOrder(
-    {team:a.employees?.team,classification:'',full_name:a.employees?.full_name,employee_code:a.employees?.employee_code},
-    {team:b.employees?.team,classification:'',full_name:b.employees?.full_name,employee_code:b.employees?.employee_code}
-   );
-  });
-  renderOtMultiDayRows(rows);
- }catch(e){alert('Không tải được dữ liệu OT nhiều ngày: '+(e.message||e));}
- finally{btn.disabled=false;btn.textContent='Tải dữ liệu nhiều ngày'}
-};
-$('exportOtMultiDay').onclick=()=>{
- if(!otMultiDayRows.length){alert('Chưa có dữ liệu để xuất.');return}
- const rows=otMultiDayRows.map((r,i)=>({
-  'STT':i+1,'Ngày OT':r.overtime_date,'Mã nhân viên':r.employees?.employee_code||'',
-  'Họ và tên':r.employees?.full_name||'','Nhóm':r.employees?.team||'',
-  'Số giờ OT':r.hours||'','Ghi chú':r.note||''
- }));
- if(typeof XLSX==='undefined'){alert('Không tìm thấy thư viện xuất Excel trên trang.');return}
- const ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();
- XLSX.utils.book_append_sheet(wb,ws,'Danh sach OT nhieu ngay');
- XLSX.writeFile(wb,`Danh_sach_nhan_vien_OT_${$('otMultiFrom').value}_${$('otMultiTo').value}.xlsx`);
-};
 
 
 // MBO: xếp loại theo từng nhân viên / tháng / năm, lưu riêng trên Supabase.
