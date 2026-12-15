@@ -1,15 +1,3 @@
-<!-- MM-EMPLOYEE-COUNT-SYNC-AND-MOVED-HC-BREAKDOWN-v13 -->
-<!-- MM-REMOVE-DAILY-REPORT-ADD-OT-ATTENDANCE-BULK-SAVE-v12 -->
-<!-- MM-DASHBOARD-ONLY-EXPORT-FIX-AND-DOWNLOAD-RELIABILITY-v11 -->
-<!-- MM-DASHBOARD-ONLY-EXPORT-BUTTON-v10 -->
-<!-- MM-DASHBOARD-EXPORT-BUTTON-MOVED-TO-TOP-RIGHT-v9 -->
-<!-- MM-EXCEL-WHITE-EMPTY-CELLS-AND-HIDE-GRIDLINES-v8 -->
-<!-- MM-EXCEL-AUTOFIT-COLUMNS-MATCH-ANALYSIS-v7 -->
-<!-- MM-EXCEL-REMOVE-BORDER-LEAVE-DATE-ROW-v6 -->
-<!-- MM-EXCEL-WHITE-SPACER-AREA-FIX-v5 -->
-<!-- MM-EXCEL-EXPORT-APPROVED-LAYOUT-FIX-v4 -->
-<!-- MM-EXCEL-EXPORT-FIX: 2026-11-15-v3 -->
-<!-- MM-EXCEL-EXPORT-FIX: 2026-11-15-v2 -->
 <!doctype html>
 <html lang="vi">
 <head>
@@ -20,6 +8,8 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
+/* Base and responsive layout */
+
 *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#1f2937;font:15px Arial,sans-serif}
 header{background:#17365d;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-size:21px;margin:0 0 5px}header p{margin:0;color:#dbeafe;font-size:13px}
@@ -632,16 +622,9 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  }
 }
 
-</style>
-<!-- MM-DASHBOARD-ACTIVE-EMPLOYEE-COUNT-SYNC-v1 -->
-<!-- MM-DASHBOARD-ALL-METRIC-CARDS-CLICKABLE-v2 -->
-<!-- MM-DASHBOARD-DETAIL-LISTS-HIDE-REASON-COLUMN-v1 -->
-<!-- MM-TABLES-SORTABLE-AZ-ZA-v1 -->
-<!-- MM-AUTO-GROUP-ORDER-AND-AZ-DISPLAY-EXPORT-v1 -->
-<!-- MM-ATTENDANCE-REMOVE-REASON-COLUMN-INPUT-v1 -->
-<!-- MM-OT-AUTOSELECT-MOVE-TOP-AZ-NO-CHECKBOX-v1 -->\n<!-- MM-DASHBOARD-ACTIVE-EMPLOYEE-COUNT-SYNC-v1 -->
 
-<style id="otSplitReportResponsiveStyles">
+/* otSplitReportResponsiveStyles */
+
 .ot-split-report-table{border-collapse:separate!important;border-spacing:0!important;width:100%!important}
 .ot-split-report-table th,.ot-split-report-table td{border:1px solid #d7dee8;padding:7px 5px;text-align:center}
 @media(max-width:650px){
@@ -659,9 +642,9 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #otStandardReportPanel .ot-split-report-table tbody tr.ot-report-total td:first-child{grid-column:1/-1;text-align:left;font-weight:700}
  #otStandardReportPanel .ot-split-report-table tbody tr.ot-report-total td:not(:first-child)::before{content:attr(data-label);display:block;color:#64748b;font-size:10px}
 }
-</style>
 
-<style id="ot-mobile-layout-v49">
+/* ot-mobile-layout-v49 */
+
 @media (max-width: 650px) {
   /* Tiêu chuẩn và thực tế: thẻ nhóm gọn, không ép cột theo bảng desktop */
   #otStandardReportPanel .ot-report-section .scroll {
@@ -744,11 +727,9 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
   #overtime .toolbar { min-width: 0 !important; }
   #overtime .scroll { max-width: 100% !important; }
 }
-</style>
 
+/* ot-mobile-report-v50 */
 
-<!-- V50: mobile-only OT report cards; desktop layout unchanged -->
-<style id="ot-mobile-report-v50">
 @media (max-width:650px){
   #otStandardReportPanel .ot-report-section .scroll{width:100%!important;max-width:100%!important;overflow:visible!important;overflow-x:visible!important;}
   #otStandardReportPanel table.ot-split-report-table{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;table-layout:auto!important;border-collapse:separate!important;border-spacing:0!important;}
@@ -769,10 +750,9 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
   #otStandardReportPanel .toolbar .actions{width:100%!important;}
   #otStandardReportPanel #saveOtStandards{width:100%!important;min-height:42px!important;}
 }
-</style>
 
-/* V51: thu gon the OT tren dien thoai; khong thay doi desktop */
-<style id="ot-mobile-compact-v51">
+/* ot-mobile-compact-v51 */
+
 @media (max-width:650px){
  #otStandardReportPanel table.ot-split-report-table tbody tr:not(.ot-report-total){
   grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;
@@ -806,11 +786,9 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #otStandardReportPanel #saveOtStandards{min-height:34px!important;padding:6px 10px!important;font-size:12px!important;}
  #otStandardReportPanel .toolbar input[type=date]{min-height:32px!important;font-size:12px!important;}
 }
-</style>
 
+/* ot-mobile-standard-actual-same-size-v52 */
 
-<!-- V52: dong bo kich thuoc the TIEU CHUAN va THUC TE tren dien thoai -->
-<style id="ot-mobile-standard-actual-same-size-v52">
 @media (max-width:650px){
   #otStandardReportPanel table#otStandardTable.ot-split-report-table tbody tr:not(.ot-report-total),
   #otStandardReportPanel table#otActualTable.ot-split-report-table tbody tr:not(.ot-report-total){
@@ -937,10 +915,9 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
     font-size:9px!important;
   }
 }
-</style>
 
+/* ot-mobile-report-cards-v54 */
 
-<style id="ot-mobile-report-cards-v54">
 @media (max-width:650px){
   #otStandardReportPanel .ot-report-section .scroll{width:100%!important;max-width:100%!important;overflow:visible!important;}
   #otStandardReportPanel table#otStandardTable.ot-split-report-table,
@@ -1011,7 +988,20 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
     content:attr(data-label)!important;display:block!important;color:#64748b!important;font-size:9px!important;margin-bottom:2px!important;
   }
 }
+
 </style>
+<!-- V50: mobile-only OT report cards; desktop layout unchanged -->
+
+
+/* V51: thu gon the OT tren dien thoai; khong thay doi desktop */
+
+
+
+<!-- V52: dong bo kich thuoc the TIEU CHUAN va THUC TE tren dien thoai -->
+
+
+
+
 
 </head>
 <body>
@@ -1290,12 +1280,15 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 </section>
 </main>
 <script>
+// MM-Manpower V60 | CẤU HÌNH TẬP TRUNG
 // DÁN Project URL và Publishable/anon key của Supabase vào hai dòng bên dưới.
 const SUPABASE_URL = "https://juifxigovxddvmbwquyf.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_alUSkneRYMVrZUnCmetIVQ_GK2PzWjh";
 const client = (window.supabase && typeof window.supabase.createClient==='function')
  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
  : null;
+const MM_TEAM_ORDER=['Office','Kitting','Rear','Shipment','SEVT'];
+const ATTENDANCE_STATUSES=['Đi Làm','Nghỉ Tự Do','Nghỉ Không Lương','Stop','Nghỉ Nửa Ngày Đầu','Nghỉ Nửa Ngày Sau','Nghỉ Phép','Nghỉ KHSX','Đổi Về HC'];
 const $ = id => document.getElementById(id);
 let employees = [], allEmployees = [], reports = [], attendanceRecords = [], attendanceExcelRows = [], overtimeRecords = [], otStandards = [], attendanceDraft = new Map(), editingOtId = null, otDraft = new Map();
 const selectedAttendanceEmployees = new Set();
@@ -1313,7 +1306,7 @@ function friendlyAuthError(error){
 }
 
 // Thứ tự nhóm dùng thống nhất cho màn hình và Excel.
-const MM_TEAM_ORDER=['Office','Kitting','Rear','Shipment','SEVT'];
+
 function mmTeamRank(team){
  const value=String(team||'').trim().toLocaleLowerCase('vi');
  const index=MM_TEAM_ORDER.findIndex(x=>x.toLocaleLowerCase('vi')===value);
@@ -1358,17 +1351,18 @@ async function loadAll(){
   client.from('employee_ot_standards').select('*'),
   client.from('employee_groups').select('name').order('name')
  ]);
- if(e.error||a.error||o.error){message('appMsg',(e.error||a.error||o.error).message);return}
+ if(e.error||a.error||o.error){message('appMsg',(e.error||a.error||o.error).message);return false}
  otStandards=s.error?[]:(s.data||[]);
  if(s.error) console.warn('Chưa tải được tiêu chuẩn OT:',s.error.message);
  allEmployees=e.data||[];
- employees=allEmployees.filter(x=>x.is_active!==false);
+ employees=allEmployees.filter(x=>x.is_active!==false&&!x.is_archived);
  if(!g.error){teamMasterAvailable=true;TEAMS=mmSortTeams([...(g.data||[]).map(x=>x.name),...employees.map(e=>e.team).filter(Boolean)]);}else{teamMasterAvailable=false;TEAMS=mmSortTeams(['Office','Kitting','Rear','Shipment','SEVT',...employees.map(e=>e.team).filter(Boolean)]);}
  renderGroupControls();
- attendanceRecords=(a.data||[]).map(x=>({id:x.id,date:x.attendance_date,employee_id:x.employee_id,status:x.status,reason:x.reason||'',shift:x.shift||'day',code:x.employees.employee_code,name:x.employees.full_name,team:x.employees.team,created_at:x.created_at||'',updated_at:x.updated_at||''}));
- overtimeRecords=(o.data||[]).map(x=>({id:x.id,date:x.overtime_date,employee_id:x.employee_id,hours:x.hours,note:x.note||'',code:x.employees.employee_code,name:x.employees.full_name,team:x.employees.team,created_at:x.created_at||'',updated_at:x.updated_at||''}));
+ attendanceRecords=(a.data||[]).map(x=>({id:x.id,date:x.attendance_date,employee_id:x.employee_id,status:x.status,reason:x.reason||'',shift:x.shift||'day',code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',created_at:x.created_at||'',updated_at:x.updated_at||''}));
+ overtimeRecords=(o.data||[]).map(x=>({id:x.id,date:x.overtime_date,employee_id:x.employee_id,hours:x.hours,note:x.note||'',code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',created_at:x.created_at||'',updated_at:x.updated_at||''}));
  setAttendanceDraftForDate($('attendanceDate').value);
- renderEmployees();fillOtTeamFilter();renderDashboard();renderAttendance();renderOvertime();
+ renderEmployees();fillOtTeamFilter();renderDashboard();renderAttendance(false);renderOvertime();
+ return true;
 }
 let inlineEditingEmployeeId=null;
 function renderEmployees(){
@@ -1678,7 +1672,7 @@ async function refreshDashboardReportData(){
  if(attendanceResult.error)throw attendanceResult.error;
  if(groupResult.error && groupResult.error.code!=='42P01')throw groupResult.error;
  allEmployees=employeeResult.data||[];
- employees=allEmployees.filter(e=>e.is_active!==false);
+ employees=allEmployees.filter(e=>e.is_active!==false&&!e.is_archived);
  if(!groupResult.error){
   teamMasterAvailable=true;
   TEAMS=[...new Set([...(groupResult.data||[]).map(x=>x.name),...allEmployees.map(e=>e.team).filter(Boolean)])];
@@ -1964,7 +1958,7 @@ $('accountListBody').addEventListener('click',async ev=>{
  await loadAccountList();
 });
 if(client?.auth){
- client.auth.onAuthStateChange((_event,session)=>{showSession(session)});
+ client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>showSession(session).catch(error=>message('appMsg',error.message)),0)});
  client.auth.getSession().then(({data})=>showSession(data.session)).catch(err=>{
   console.error('Không kiểm tra được phiên đăng nhập:',err);
   message('loginMsg','Không kết nối được Supabase. Vui lòng tải lại trang.');
@@ -2073,8 +2067,9 @@ window.archiveFormerEmployee=async id=>{
  const employee=(allEmployees||employees).find(e=>String(e.id)===String(id));
  if(!employee||employee.is_active!==false)return;
  if(!confirm(`Ẩn vĩnh viễn hồ sơ nghỉ việc của "${employee.full_name}" khỏi danh sách nhân viên đã nghỉ?\n\nHồ sơ sẽ không còn xuất hiện trong danh sách đang làm hoặc đã nghỉ. Lịch sử điểm danh, OT và báo cáo cũ vẫn được giữ nguyên.`))return;
- const {error}=await client.from('employees').update({is_archived:true}).eq('id',id);
+ const {data,error}=await client.from('employees').update({is_archived:true}).eq('id',id).eq('is_active',false).select('id');
  if(error){alert('Không thể xóa khỏi danh sách ẩn: '+error.message+'\nHãy chạy SQL cập nhật V59 trong Supabase trước.');return}
+ if(!data?.length){alert('Không cập nhật được hồ sơ. Kiểm tra quyền UPDATE trên Supabase.');return;}
  await loadAll();
  alert('Đã xóa nhân viên khỏi danh sách đã nghỉ. Lịch sử điểm danh, OT và báo cáo vẫn được giữ nguyên.');
 };
@@ -2137,7 +2132,7 @@ function updateAttendanceShiftButtons(){
 $('attendanceDayShift').onclick=()=>{attendanceShift='day';updateAttendanceShiftButtons();$('attendanceQuickMessage').textContent='Đã chọn Ca ngày 08:00–20:00 trong ngày điểm danh. Nhấn Lưu điểm danh để lưu.';$('attendanceQuickMessage').classList.remove('hidden')};
 $('attendanceNightShift').onclick=()=>{attendanceShift='night';updateAttendanceShiftButtons();$('attendanceQuickMessage').textContent='Đã chọn Ca đêm 20:00 ngày điểm danh đến 08:00 ngày hôm sau. Nhấn Lưu điểm danh để lưu.';$('attendanceQuickMessage').classList.remove('hidden')};
 
-const ATTENDANCE_STATUSES=['Đi Làm','Nghỉ Tự Do','Nghỉ Không Lương','Stop','Nghỉ Nửa Ngày Đầu','Nghỉ Nửa Ngày Sau','Nghỉ Phép','Nghỉ KHSX','Đổi Về HC'];
+
 $('attendanceQuickStatus').innerHTML='<option value="">-- Chọn nhanh trạng thái --</option>'+ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}">${safe(s)}</option>`).join('');
 
 function fillAttendanceTeamFilter(){
@@ -2176,10 +2171,10 @@ function attendanceRowHtml(e,i,current,date,showConfirm=true){
  const cancelButton=current?`<button type="button" class="cancel-one-attendance" data-employee-id="${e.id}" style="padding:5px 10px">Hủy</button>`:'';
  return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}${showConfirm?`<button type="button" class="save-one-attendance" data-employee-id="${e.id}" ${current?'':'disabled'}>Xác nhận</button>`:''}</td><td>${cancelButton}</td></tr>`;
 }
-function renderAttendance(){
+function renderAttendance(syncDraft=true){
  updateAttendanceShiftButtons();
  updateAttendanceShiftInfo();
- syncVisibleAttendanceDraft();
+ if(syncDraft)syncVisibleAttendanceDraft();
  fillAttendanceTeamFilter();
  const date=$('attendanceDate').value, team=$('attendanceTeamFilter').value, q=$('attendanceSearch').value.toLowerCase();
  const filtered=employees
@@ -2240,24 +2235,35 @@ $('attendanceDoneSelectAll').onchange=ev=>{
  });
  updateAttendanceHeaderSelectAll();
 };
+// Shared cancellation: verify returned rows, then reload authoritative records.
+async function cancelAttendanceIds(ids,button){
+ const date=$('attendanceDate').value;
+ if(!date||!ids.length)return;
+ const originalText=button.textContent;
+ button.disabled=true;button.textContent='Đang hủy...';
+ try{
+  syncVisibleAttendanceDraft();
+  const savedIds=ids.filter(id=>attendanceRecords.some(r=>r.date===date&&String(r.employee_id)===id));
+  if(savedIds.length){
+   const {data,error}=await client.from('employee_attendance').delete().eq('attendance_date',date).in('employee_id',savedIds).select('employee_id');
+   if(error)throw error;
+   const deleted=new Set((data||[]).map(r=>String(r.employee_id)));
+   if(savedIds.some(id=>!deleted.has(id))){await loadAll();throw new Error('Một số bản ghi chưa được xóa. Kiểm tra quyền DELETE (RLS) trên Supabase.');}
+  }
+  if($('attendanceDate').value===date){
+   ids.forEach(id=>{attendanceDraft.delete(id);selectedAttendanceEmployees.delete(id);});
+  }
+  if(savedIds.length){if(!await loadAll())throw new Error('Đã gửi yêu cầu hủy nhưng chưa tải lại được dữ liệu. Hãy làm mới trang.');}
+  else renderAttendance(false);
+  $('attendanceQuickMessage').textContent=`Đã hủy điểm danh ${ids.length} nhân viên.`;
+  $('attendanceQuickMessage').classList.remove('hidden');
+ }catch(error){alert('Không thể hoàn tất hủy điểm danh: '+(error.message||error));}
+ finally{button.disabled=false;button.textContent=originalText;}
+}
 $('cancelAttendanceSelected').onclick=()=>{
- const doneIds=[...document.querySelectorAll('#attendanceDoneBody .attendance-select:checked')]
-  .map(box=>String(box.dataset.employeeId));
- if(!doneIds.length){
-  alert('Vui lòng chọn nhân viên trong mục Đã điểm danh cần hủy.');
-  return;
- }
- doneIds.forEach(id=>{
-  attendanceDraft.delete(id);
-  selectedAttendanceEmployees.delete(id);
-  const visibleSelect=document.querySelector(`#attendanceDoneBody .attendance-status[data-employee-id="${CSS.escape(id)}"]`);
-  if(visibleSelect) visibleSelect.value='';
- });
- $('attendanceDoneSelectAll').checked=false;
- $('attendanceHeaderSelectAll').checked=false;
- $('attendanceQuickMessage').textContent=`Đã hủy điểm danh ${doneIds.length} nhân viên. Nhân viên đã chuyển lên danh sách Chưa điểm danh. Nhấn "Lưu điểm danh" để cập nhật dữ liệu.`;
- $('attendanceQuickMessage').classList.remove('hidden');
- renderAttendance();
+ const ids=[...document.querySelectorAll('#attendanceDoneBody .attendance-select:checked')].map(box=>String(box.dataset.employeeId));
+ if(!ids.length){alert('Vui lòng chọn nhân viên trong mục Đã điểm danh cần hủy.');return;}
+ cancelAttendanceIds(ids,$('cancelAttendanceSelected'));
 };
 function handleAttendanceTableChange(ev){
  const box=ev.target.closest('.attendance-select');
@@ -2315,27 +2321,7 @@ async function saveOneAttendanceEmployee(employeeId,button){
   }
   const button=ev.target.closest('.cancel-one-attendance');
   if(!button)return;
-  const employeeId=String(button.dataset.employeeId);
-  const date=$('attendanceDate').value;
-  if(!date){alert('Vui lòng chọn ngày điểm danh.');return;}
-  const originalText=button.textContent;
-  button.disabled=true;
-  button.textContent='Đang hủy...';
-  try{
-   // Hủy ngay trên Supabase để bản ghi đã lưu không còn nằm trong danh sách Đã điểm danh.
-   const {error}=await client.from('employee_attendance')
-    .delete().eq('attendance_date',date).eq('employee_id',employeeId);
-   if(error)throw error;
-   attendanceDraft.delete(employeeId);
-   selectedAttendanceEmployees.delete(employeeId);
-   await loadAll();
-   $('attendanceQuickMessage').textContent='Đã hủy điểm danh thành công. Nhân viên đã chuyển về danh sách Chưa điểm danh.';
-   $('attendanceQuickMessage').classList.remove('hidden');
-  }catch(error){
-   alert('Không thể hủy điểm danh: '+(error.message||error));
-   button.disabled=false;
-   button.textContent=originalText;
-  }
+  await cancelAttendanceIds([String(button.dataset.employeeId)],button);
  });
 });
 
@@ -2343,12 +2329,9 @@ async function saveOneAttendanceEmployee(employeeId,button){
 $('saveAttendance').onclick=async()=>{
  syncVisibleAttendanceDraft();
  const date=$('attendanceDate').value;if(!date){alert('Vui lòng chọn ngày điểm danh.');return}
- const payload=[...attendanceDraft.entries()].map(([employee_id,status])=>({employee_id,attendance_date:date,status,shift:attendanceShift}));
- // Các bản ghi đã lưu nhưng đã bị hủy khỏi bản nháp phải được xóa khỏi Supabase.
- const draftIds=new Set(payload.map(x=>String(x.employee_id)));
- const removedIds=[...new Set(attendanceRecords
-  .filter(x=>x.date===date&&!draftIds.has(String(x.employee_id)))
-  .map(x=>String(x.employee_id)))];
+ const payload=[...attendanceDraft.entries()].filter(([id])=>employees.some(e=>String(e.id)===id)).map(([employee_id,status])=>({employee_id,attendance_date:date,status,shift:attendanceShift}));
+ // Cancellation is explicit; never delete historical rows from an incomplete draft.
+ const removedIds=[];
  if(!payload.length&&!removedIds.length){alert('Chưa có thay đổi điểm danh để lưu.');return}
  const saveButton=$('saveAttendance');saveButton.disabled=true;saveButton.textContent='Đang lưu...';
  try{
@@ -2789,7 +2772,7 @@ $('downloadOtImageReport').onclick=async()=>{
   if(attendanceFresh.error)throw attendanceFresh.error;
   if(employeeFresh.error)throw employeeFresh.error;
   allEmployees=employeeFresh.data||[];
-  employees=allEmployees.filter(x=>x.is_active!==false);
+  employees=allEmployees.filter(x=>x.is_active!==false&&!x.is_archived);
   attendanceRecords=(attendanceFresh.data||[]).map(x=>({
    id:x.id,date:x.attendance_date,employee_id:x.employee_id,status:x.status,shift:x.shift||'day',
    code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',
@@ -2928,7 +2911,7 @@ async function exportOtEmployeeListExcel(){
   if(attendanceFresh.error)throw attendanceFresh.error;
   if(employeeFresh.error)throw employeeFresh.error;
   allEmployees=employeeFresh.data||[];
-  employees=allEmployees.filter(e=>e.is_active!==false);
+  employees=allEmployees.filter(e=>e.is_active!==false&&!e.is_archived);
   const employeeById=new Map(allEmployees.map(e=>[String(e.id),e]));
   attendanceRecords=(attendanceFresh.data||[]).map(x=>{
    const e=employeeById.get(String(x.employee_id))||{};
@@ -3023,7 +3006,7 @@ async function exportOtStandardsExcel(){
   if(attendanceFresh.error)throw attendanceFresh.error;
   if(employeeFresh.error)throw employeeFresh.error;
   allEmployees=employeeFresh.data||[];
-  employees=allEmployees.filter(x=>x.is_active!==false);
+  employees=allEmployees.filter(x=>x.is_active!==false&&!x.is_archived);
   attendanceRecords=(attendanceFresh.data||[]).map(x=>({
    id:x.id,date:x.attendance_date,employee_id:x.employee_id,status:x.status,shift:x.shift||'day',
    code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',
