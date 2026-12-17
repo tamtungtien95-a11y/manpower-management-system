@@ -899,6 +899,58 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #overtime #otBody>tr.ot-employee-row>td:nth-child(3){font-size:11px!important;}
  #overtime #otBody>tr.ot-employee-row>td:nth-child(5){font-size:10px!important;}
 }
+
+/* V69: account management */
+.mm69-head{align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.mm69-head h3,.mm69-head p{margin:0 0 4px}
+.mm69-editor{border:1px solid #dbe4ee;background:#f8fafc;padding:14px;border-radius:10px;margin-bottom:18px}
+.mm69-editor h4{margin:0 0 10px;color:#17365d;font-size:15px}
+.mm69-fields,.mm69-perm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 15px}
+.mm69-perm-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mm69-editor label,.mm69-fixed{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;min-width:0}
+.mm69-editor input,.mm69-editor select{font-size:14px;min-height:40px}
+.mm69-fixed{padding:9px 12px;border:1px solid #dbe4ee;border-radius:7px;background:#e9eff6}
+.mm69-fixed span{font-size:12px;color:#475569}
+.mm69-editor [hidden],#importEmployeeBtn[hidden],#importAttendanceBtn[hidden]{display:none!important}
+.mm69-actions{display:flex;flex-wrap:wrap;gap:8px}
+.mm69-account-table{width:100%;min-width:650px}
+.mm69-account-table td{vertical-align:middle}
+.mm69-account-id{font-weight:700;overflow-wrap:anywhere;max-width:230px}
+.mm69-chips{display:flex;flex-wrap:wrap;gap:4px}
+.mm69-chip{display:inline-block;border-radius:5px;padding:4px 7px;font-size:11px;font-weight:700;background:#e2e8f0;color:#475569}
+.mm69-chip[data-level="edit"]{background:#dcfce7;color:#166534}
+.mm69-chip[data-level="view"]{background:#dbeafe;color:#1d4ed8}
+.mm69-account-actions{display:flex;flex-wrap:wrap;gap:5px}
+.mm69-account-actions button{font-size:12px;white-space:nowrap}
+.mm69-readonly #employeeForm,.mm69-readonly #groupManagerPanel,.mm69-readonly #excelPreview,
+.mm69-readonly #toggleGroupManagerTop,.mm69-readonly #attendanceQuickStatus,.mm69-readonly #saveAttendance,
+.mm69-readonly #cancelAttendanceSelected,.mm69-readonly #attendanceDayShift,.mm69-readonly #attendanceNightShift,
+.mm69-readonly #attendanceHeaderSelectAll,.mm69-readonly #attendanceDoneSelectAll,
+.mm69-readonly .cancel-one-attendance,.mm69-readonly .save-one-attendance,
+.mm69-readonly #saveOtStandards,.mm69-readonly #otQuickHours,.mm69-readonly #otSaveAll,
+.mm69-readonly #otSelectAll,.mm69-readonly #otClearAll,
+.mm69-readonly button[onclick*="editEmployee"],.mm69-readonly button[onclick*="saveInlineEmployee"],
+.mm69-readonly button[onclick*="deactivateEmployee"],.mm69-readonly button[onclick*="archiveFormerEmployee"],
+.mm69-readonly button[onclick*="activateEmployee"],.mm69-readonly button[onclick*="removeSavedOt"]{display:none!important}
+.mm69-readonly select:disabled,.mm69-readonly input:disabled{opacity:1;color:#334155;background:#f1f5f9;cursor:default}
+@media(max-width:650px){
+ .account-admin-panel{padding:10px;margin:10px 0}
+ .mm69-editor{padding:10px}
+ .mm69-fields{grid-template-columns:1fr;gap:9px}
+ .mm69-perm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .mm69-editor select{padding:8px 4px;font-size:12px}
+ .mm69-actions button{flex:1 1 42%;font-size:12px;padding:9px 5px}
+ .mm69-account-scroll{overflow:visible}
+ .mm69-account-table{min-width:0!important;display:block}
+ .mm69-account-table thead{display:none}
+ .mm69-account-table tbody{display:grid;gap:9px}
+ .mm69-account-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;background:white;border:1px solid #dbe4ee;border-radius:9px;padding:10px}
+ .mm69-account-table td{display:block;border:0;padding:0!important;min-width:0;text-align:left}
+ .mm69-account-table td:nth-child(1){grid-column:1;grid-row:1}
+ .mm69-account-table td:nth-child(3){grid-column:2;grid-row:1;font-size:11px;text-align:right}
+ .mm69-account-table td:nth-child(2),.mm69-account-table td:nth-child(4){grid-column:1/-1}
+ .mm69-account-actions button{flex:1}
+}
 </style>
 <!-- V50: mobile-only OT report cards; desktop layout unchanged -->
 
@@ -951,35 +1003,41 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 </nav>
 
 <section id="accountAdminPanel" class="account-admin-panel hidden">
- <div class="toolbar" style="margin-top:0">
-  <div><h3 style="margin:0 0 5px">Quản lý tài khoản và phân quyền</h3>
-  <p class="note" style="margin:0">Chỉ Admin mới được thay đổi vai trò. Tài khoản phải được tạo trước trong Supabase Authentication.</p></div>
+ <div class="toolbar mm69-head"><div><h3>Quản lý tài khoản</h3><p class="note">Tạo tài khoản và cấp quyền trực tiếp trên hệ thống.</p></div>
   <button type="button" class="gray" id="closeAccountAdmin">Đóng</button>
  </div>
- <div class="account-admin-grid" style="margin-top:14px">
-  <label>Email tài khoản
-   <input id="roleEmail" type="email" placeholder="email@congty.com">
-  </label>
-  <label>Vai trò
-   <select id="roleSelect"><option value="manager">Quản lý</option><option value="viewer">Chỉ xem</option><option value="admin">Admin</option></select>
-  </label>
-  <button type="button" id="saveUserRole">Cấp / cập nhật quyền</button>
+ <div class="mm69-editor">
+  <h4 id="mm69FormTitle">Tạo tài khoản mới</h4>
+  <div class="mm69-fields">
+   <label>ID nhân viên hoặc Gmail<input id="roleEmail" type="text" autocomplete="off" placeholder="Ví dụ: 25080043 hoặc Gmail"></label>
+   <label id="mm69PasswordLabel">Mật khẩu ban đầu<input id="mm69Password" type="password" autocomplete="new-password" minlength="8" placeholder="Tối thiểu 8 ký tự"></label>
+  </div>
+  <h4>Quyền truy cập theo tab</h4>
+  <div id="mm69PermissionGrid" class="mm69-perm-grid">
+   <label>Tổng quan<select id="mm69Perm_dashboard"><option value="none">Không truy cập</option><option value="view">Chỉ xem</option></select></label>
+   <label>Nhân viên<select id="mm69Perm_employees"><option value="none">Không truy cập</option><option value="view">Chỉ xem</option><option value="edit">Xem và sửa</option></select></label>
+   <label>Điểm danh<select id="mm69Perm_attendance"><option value="none">Không truy cập</option><option value="view">Chỉ xem</option><option value="edit">Xem và sửa</option></select></label>
+   <label>OT<select id="mm69Perm_overtime"><option value="none">Không truy cập</option><option value="view">Chỉ xem</option><option value="edit">Xem và sửa</option></select></label>
+   <div class="mm69-fixed"><b>MBO</b><span>Chỉ ADM</span></div>
+   <div class="mm69-fixed"><b>Quản lý tài khoản</b><span>Chỉ ADM</span></div>
+  </div>
+  <div class="mm69-actions">
+   <button type="button" id="mm69AllView" class="gray">Cho xem tất cả</button>
+   <button type="button" id="mm69AllEdit" class="gray">Cho sửa tất cả</button>
+   <button type="button" id="mm69AllNone" class="gray">Bỏ tất cả</button>
+   <button type="button" id="saveUserRole">Tạo tài khoản</button>
+   <button type="button" id="mm69CancelEdit" class="gray hidden">Hủy chỉnh sửa</button>
+  </div>
  </div>
- <div id="roleAdminMsg" class="message hidden" style="margin-top:12px"></div>
- <div class="toolbar" style="margin-top:18px">
-  <b>Danh sách tài khoản hiện có</b>
-  <button type="button" class="gray" id="refreshAccountList">Làm mới danh sách</button>
- </div>
- <div class="scroll" style="margin-top:8px">
-  <table style="min-width:620px;width:100%">
-   <thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-   <tbody id="accountListBody"><tr><td colspan="4">Nhấn Làm mới danh sách để tải tài khoản.</td></tr></tbody>
-  </table>
- </div>
-
- <p class="note" style="margin:12px 0 0">Tạo tài khoản trước trong Supabase Authentication. Với mã nhân viên 23040082, dùng email đăng nhập nội bộ 23040082@mm.local; sau đó nhập mã tại đây để cấp quyền.</p>
+ <div id="roleAdminMsg" class="message hidden" role="status" aria-live="polite" style="margin-top:12px"></div>
+ <div class="toolbar mm69-head"><b>Danh sách tài khoản</b><button type="button" class="gray" id="refreshAccountList">Làm mới</button></div>
+ <div class="scroll mm69-account-scroll"><table class="mm69-account-table">
+   <thead><tr><th>ID / Gmail</th><th>Quyền theo tab</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+   <tbody id="accountListBody"><tr><td colspan="4">Đang tải danh sách...</td></tr></tbody>
+ </table></div>
+ <p class="note">ID dùng đăng nhập trực tiếp, không cần Gmail. Thay đổi quyền không làm mất dữ liệu nhân viên hoặc mật khẩu hiện tại.</p>
 </section>
-
+<section id="mm69NoAccess" class="panel hidden">Tài khoản chưa được cấp quyền truy cập tab nào. Vui lòng liên hệ ADM.</section>
 <section id="dashboard" class="view active">
 <div class="panel">
  <div class="toolbar" style="margin-top:0"><div><h3 style="margin:0 0 5px">Báo cáo tổng quan nhân lực</h3><span class="note">Chọn ngày để xem tình hình đi làm và nghỉ của toàn bộ nhân viên.</span></div><div><label>Ngày báo cáo</label><input type="date" id="summaryDate" style="max-width:220px"></div><div class="actions"><button type="button" id="previewReportImage" class="report-image-button">Tải ảnh báo cáo</button><button type="button" id="exportTeamSummary" class="gray dashboard-export-button">Tải Excel tổng hợp theo nhóm</button></div></div>
@@ -1424,12 +1482,16 @@ function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 function formatDate(v){return v?String(v).slice(0,10):''}
 function setBusy(btn,busy,text){btn.disabled=busy;btn.textContent=busy?'Đang xử lý...':text}
 async function loadAll(){
+ const empty={data:[],error:null};
+ const employeeRead=MM69_TABS.concat('mbo').some(mm69CanView);
+ const attendanceRead=['dashboard','attendance','overtime'].some(mm69CanView);
+ const otRead=mm69CanView('overtime');
  const [e,a,o,s,g]=await Promise.all([
-  client.from('employees').select('*').order('employee_code'),
-  client.from('employee_attendance').select('*, employees(employee_code,full_name,team)').order('attendance_date',{ascending:false}),
-  client.from('employee_overtime').select('*, employees(employee_code,full_name,team)').order('overtime_date',{ascending:false}).order('updated_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false,nullsFirst:false}),
-  client.from('employee_ot_standards').select('*'),
-  client.from('employee_groups').select('name').order('name')
+  employeeRead?client.from('employees').select('*').order('employee_code'):empty,
+  attendanceRead?client.from('employee_attendance').select('*, employees(employee_code,full_name,team)').order('attendance_date',{ascending:false}):empty,
+  otRead?client.from('employee_overtime').select('*, employees(employee_code,full_name,team)').order('overtime_date',{ascending:false}).order('updated_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false,nullsFirst:false}):empty,
+  otRead?client.from('employee_ot_standards').select('*'):empty,
+  employeeRead?client.from('employee_groups').select('name').order('name'):empty
  ]);
  if(e.error||a.error||o.error){message('appMsg',(e.error||a.error||o.error).message);return false}
  otStandards=s.error?[]:(s.data||[]);
@@ -1917,7 +1979,7 @@ $('dashboardDetail').addEventListener('click',ev=>{if(ev.target.id==='dashboardD
 function loginIdentityToEmail(value){
  const v=String(value||'').trim().toLowerCase();
  if(!v)return '';
- return v.includes('@')?v:(/^\\d{4,20}$/.test(v)?`${v}@mm.local`:v);
+ return v.includes('@')?v:(/^\d{4,20}$/.test(v)?`${v}@mm.local`:v);
 }
 $('loginBtn').onclick=async()=>{
  if(!client?.auth){message('loginMsg','Không tải được thư viện kết nối Supabase. Kiểm tra Internet hoặc chặn CDN, sau đó tải lại trang.');return}
@@ -1929,86 +1991,194 @@ $('loginBtn').onclick=async()=>{
  if(error)message('loginMsg',friendlyAuthError(error));
 };
 
-let loadedSessionUserId=null, currentUserRole='viewer';
+const MM69_TABS=['dashboard','employees','attendance','overtime'];
+const MM69_NAMES={dashboard:'Tổng quan',employees:'Nhân viên',attendance:'Điểm danh',overtime:'OT'};
+const MM69_LEVELS={none:'Ẩn',view:'Xem',edit:'Sửa'};
+let loadedSessionUserId=null,currentUserRole='viewer',mm69Permissions={},mm69Accounts=[],mm69Target=null,mm69SessionGeneration=0;
+const mm69Identity=email=>String(email||'').replace(/@mm\.local$/i,'');
+function mm69CanView(tab){return currentUserRole==='admin'||['view','edit'].includes(mm69Permissions[tab]);}
+function mm69CanEdit(tab){return currentUserRole==='admin'||mm69Permissions[tab]==='edit';}
+function mm69RequireEdit(tab){if(mm69CanEdit(tab))return true;alert('Tài khoản chỉ được xem, không có quyền thay đổi dữ liệu.');return false;}
 async function loadCurrentUserRole(){
- const {data,error}=await client.rpc('get_my_role');
- if(error){currentUserRole='viewer';console.error('Không tải được vai trò:',error.message);return false}
- currentUserRole=data||'viewer';
- return true;
+ const r=await client.rpc('mm70_effective_role');
+ if(r.error)throw new Error('Không tải được vai trò: '+r.error.message);
+ currentUserRole=r.data||'viewer';
+ if(currentUserRole==='disabled'){mm69Permissions={};return;}
+ const p=await client.rpc('mm69_my_permissions');
+ if(p.error)throw new Error('Chưa tải được quyền theo tab. Kiểm tra SQL_V70_FIX.sql: '+p.error.message);
+ mm69Permissions=p.data||{};
+}
+const mm69ControlSelectors={
+ employees:'#employeeForm input,#employeeForm select,#employeeForm button,#groupManagerPanel input,#groupManagerPanel button,#addGroup,#applyExcel,#excelFile,#toggleGroupManagerTop,#importEmployeeBtn,#employees button[onclick*="Employee"],#employees button[onclick*="Group"]',
+ attendance:'#saveAttendance,#cancelAttendanceSelected,#attendanceDayShift,#attendanceNightShift,#attendanceQuickStatus,#attendanceHeaderSelectAll,#attendanceDoneSelectAll,#attendanceBody input,#attendanceBody select,#attendanceBody button,#attendanceDoneBody input,#attendanceDoneBody select,#attendanceDoneBody button,#importAttendanceBtn,#applyAttendanceExcel,#attendanceExcelFile',
+ overtime:'#otSaveAll,#saveOtStandards,#otQuickHours,#otSelectAll,#otClearAll,#otStandardBody input,#otBody input,#otBody select,#otBody button,#otHistoryBody button'
+};
+function mm69ApplyReadOnly(){
+ MM69_TABS.forEach(tab=>{
+  const view=$(tab),readonly=mm69CanView(tab)&&!mm69CanEdit(tab);
+  if(view)view.classList.toggle('mm69-readonly',readonly);
+  const selector=mm69ControlSelectors[tab];if(!selector)return;
+  document.querySelectorAll(selector).forEach(el=>{
+   if(readonly&&!el.disabled){el.disabled=true;el.dataset.mm69Locked='1'}
+   else if(!readonly&&el.dataset.mm69Locked==='1'){el.disabled=false;delete el.dataset.mm69Locked}
+  });
+ });
+ const impEmployee=$('importEmployeeBtn'),impAttendance=$('importAttendanceBtn');
+ if(impEmployee)impEmployee.hidden=!mm69CanEdit('employees');
+ if(impAttendance)impAttendance.hidden=!mm69CanEdit('attendance');
 }
 function applyMboRoleAccess(){
- const mboTab=document.querySelector('.tabs button[data-view="mbo"]');
- if(mboTab)mboTab.style.display=currentUserRole==='admin'?'':'none';
- const mboView=$('mbo');
- if(currentUserRole!=='admin'&&mboView)mboView.classList.remove('active');
+ document.querySelectorAll('.tabs button[data-view]').forEach(b=>{
+  b.style.display=mm69CanView(b.dataset.view)?'':'none';
+  if(!mm69CanView(b.dataset.view))$(b.dataset.view)?.classList.remove('active');
+ });
+ if(currentUserRole!=='admin')$('accountAdminPanel').classList.add('hidden');
+ mm69ApplyReadOnly();
 }
 function requireMboAdmin(){
  if(currentUserRole==='admin')return true;
- alert('Chỉ tài khoản ADMIN mới được xem hoặc chỉnh sửa tab MBO.');
- return false;
+ alert('Chỉ tài khoản ADM mới được xem hoặc chỉnh sửa tab MBO.');return false;
 }
 function renderRoleControls(email){
  applyMboRoleAccess();
- $('userArea').innerHTML=`<span>${safe(email||'')}</span> <span class="role-pill">${currentUserRole==='admin'?'ADMIN':currentUserRole==='manager'?'QUẢN LÝ':'CHỈ XEM'}</span> ${currentUserRole==='admin'?'<button class="gray" id="openAccountAdmin">Quản lý tài khoản</button>':''} <button class="gray" id="logoutBtn">Đăng xuất</button>`;
+ $('userArea').innerHTML=`<span>${safe(mm69Identity(email))}</span> <span class="role-pill">${currentUserRole==='admin'?'ADM':Object.values(mm69Permissions).includes('edit')?'PHÂN QUYỀN':'CHỈ XEM'}</span> ${currentUserRole==='admin'?'<button class="gray" id="openAccountAdmin">Quản lý tài khoản</button>':''} <button class="gray" id="logoutBtn">Đăng xuất</button>`;
  if($('logoutBtn'))$('logoutBtn').onclick=()=>client.auth.signOut();
- if($('openAccountAdmin'))$('openAccountAdmin').onclick=()=>{$('accountAdminPanel').classList.toggle('hidden');$('roleAdminMsg').classList.add('hidden');if(!$('accountAdminPanel').classList.contains('hidden'))loadAccountList()};
+ if($('openAccountAdmin'))$('openAccountAdmin').onclick=()=>{
+  if(currentUserRole!=='admin')return;
+  $('accountAdminPanel').classList.toggle('hidden');
+  $('roleAdminMsg').classList.add('hidden');
+  if(!$('accountAdminPanel').classList.contains('hidden')){mm69ResetForm();loadAccountList()}
+ };
 }
 async function showSession(session){
- $('loginView').classList.toggle('hidden',!!session);
- $('app').classList.toggle('hidden',!session);
- if(!session){loadedSessionUserId=null;currentUserRole='viewer';$('userArea').innerHTML='';return}
+ if(!session){
+  ++mm69SessionGeneration;loadedSessionUserId=null;currentUserRole='viewer';mm69Permissions={};mm69Accounts=[];mm69Target=null;
+  $('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('accountAdminPanel').classList.add('hidden');
+  $('userArea').innerHTML='';$('accountListBody').innerHTML='';mm69ResetForm();
+  allEmployees=[];employees=[];attendanceRecords=[];overtimeRecords=[];otStandards=[];mboGrades.clear();mboRows=[];
+  return;
+ }
  const userId=session.user.id;
  if(loadedSessionUserId===userId)return;
- loadedSessionUserId=userId;
- await loadCurrentUserRole();
- if(currentUserRole==='disabled'){
-  $('loginView').classList.remove('hidden');$('app').classList.add('hidden');
-  message('loginMsg','Tài khoản đã bị Admin vô hiệu hóa. Vui lòng liên hệ quản trị viên.');
-  await client.auth.signOut();loadedSessionUserId=null;return;
+ const generation=++mm69SessionGeneration;loadedSessionUserId=userId;
+ $('app').classList.add('hidden');$('accountAdminPanel').classList.add('hidden');
+ try{
+  await loadCurrentUserRole();
+  if(generation!==mm69SessionGeneration)return;
+  if(currentUserRole==='disabled')throw new Error('Tài khoản đã bị ADM vô hiệu hóa.');
+  renderRoleControls(session.user.email);
+  if(!await loadAll())throw new Error('Không tải được dữ liệu. Kiểm tra kết nối hoặc phân quyền.');
+  if(generation!==mm69SessionGeneration)return;
+  $('loginView').classList.add('hidden');$('app').classList.remove('hidden');restoreActiveView();
+ }catch(error){
+  if(generation!==mm69SessionGeneration)return;
+  loadedSessionUserId=null;currentUserRole='viewer';mm69Permissions={};
+  $('app').classList.add('hidden');$('loginView').classList.remove('hidden');
+  await client.auth.signOut();
+  message('loginMsg',error.message||'Không thể tải quyền truy cập.');
  }
- renderRoleControls(session.user.email);
- await loadAll();
- restoreActiveView();
 }
-$('closeAccountAdmin').onclick=()=>$('accountAdminPanel').classList.add('hidden');
+function mm69ReadPermissions(){return Object.fromEntries(MM69_TABS.map(k=>[k,$('mm69Perm_'+k).value||'none']));}
+function mm69FillPermissions(p={}){MM69_TABS.forEach(k=>{$('mm69Perm_'+k).value=p[k]||'none'});}
+function mm69ResetForm(){
+ mm69Target=null;
+ $('roleEmail').value='';$('roleEmail').disabled=false;
+ $('mm69Password').value='';$('mm69PasswordLabel').hidden=false;
+ $('mm69Password').disabled=false;
+ $('mm69FormTitle').textContent='Tạo tài khoản mới';
+ $('saveUserRole').textContent='Tạo tài khoản';
+ $('mm69CancelEdit').classList.add('hidden');mm69FillPermissions();
+}
+function mm69AccountPermissions(u){
+ if(u.role==='admin')return {dashboard:'view',employees:'edit',attendance:'edit',overtime:'edit'};
+ if(u.permissions)return u.permissions;
+ if(u.legacy===false)return {};
+ const mode=u.role==='manager'?'edit':'view';
+ return {dashboard:'view',employees:mode,attendance:mode,overtime:mode};
+}
+$('closeAccountAdmin').onclick=()=>{$('accountAdminPanel').classList.add('hidden');mm69ResetForm()};
+$('mm69AllView').onclick=()=>mm69FillPermissions(Object.fromEntries(MM69_TABS.map(k=>[k,'view'])));
+$('mm69AllEdit').onclick=()=>mm69FillPermissions(Object.fromEntries(MM69_TABS.map(k=>[k,k==='dashboard'?'view':'edit'])));
+$('mm69AllNone').onclick=()=>mm69FillPermissions();
+$('mm69CancelEdit').onclick=mm69ResetForm;
 $('saveUserRole').onclick=async()=>{
- const email=$('roleEmail').value.trim().toLowerCase(), role=$('roleSelect').value;
- if(!email){message('roleAdminMsg','Vui lòng nhập email tài khoản.');return}
- const b=$('saveUserRole');setBusy(b,true,'Đang cập nhật...');
- const {data,error}=await client.rpc('admin_set_user_role',{p_email:email,p_role:role});
- setBusy(b,false,'Cấp / cập nhật quyền');
- if(error){message('roleAdminMsg','Không cập nhật được quyền: '+error.message);return}
- message('roleAdminMsg',data||('Đã cấp quyền '+role+' cho '+email));
+ if(currentUserRole!=='admin')return;
+ const target=mm69Target,identity=$('roleEmail').value.trim(),password=$('mm69Password').value,permissions=mm69ReadPermissions();
+ if(!target){
+  if(!/^\d{4,20}$/.test(identity)&&!/^\S+@gmail\.com$/i.test(identity)){message('roleAdminMsg','Nhập ID từ 4–20 chữ số hoặc Gmail hợp lệ.');return}
+  if(password.length<8||new TextEncoder().encode(password).length>72){message('roleAdminMsg','Mật khẩu tối thiểu 8 ký tự, tối đa 72 byte.');return}
+ }
+ const b=$('saveUserRole'),label=target?'Lưu phân quyền':'Tạo tài khoản';
+ setBusy(b,true,label);
+ try{
+  if(target){
+   const r=await client.rpc('mm69_admin_set_permissions',{p_user_id:target.user_id,p_permissions:permissions});
+   if(r.error||r.data!==true)throw new Error(r.error?.message||'Không lưu được quyền.');
+  }else{
+   const r=await client.functions.invoke('mm-create-account',{body:{identity,password,permissions}});
+   if(r.error){
+    let detail;try{detail=await r.error.context?.json()}catch(_){}
+    throw new Error(detail?.error||r.error.message||'Kiểm tra Edge Function mm-create-account.');
+   }
+   if(r.data?.ok!==true)throw new Error(r.data?.error||'Chưa xác nhận tạo tài khoản thành công.');
+  }
+  mm69ResetForm();
+  message('roleAdminMsg',target?'Đã lưu phân quyền. Tài khoản sẽ nhận quyền mới khi làm mới trang.':'Đã tạo tài khoản '+identity+' và cấp quyền. Có thể đăng nhập bằng ID hoặc Gmail đã tạo.');
+  await loadAccountList();
+ }catch(error){message('roleAdminMsg','Lỗi: '+(error.message||error))}
+ finally{b.disabled=false;b.textContent=mm69Target?'Lưu phân quyền':'Tạo tài khoản'}
 };
-
 async function loadAccountList(){
+ if(currentUserRole!=='admin')return;
  const body=$('accountListBody');body.innerHTML='<tr><td colspan="4">Đang tải...</td></tr>';
- const {data,error}=await client.rpc('admin_list_user_roles');
- if(error){body.innerHTML=`<tr><td colspan="4">Lỗi: ${safe(error.message)}</td></tr>`;return}
- body.innerHTML=(data||[]).map(u=>{
-  const active=u.is_active!==false;
-  const isSelf=u.user_id===loadedSessionUserId;
-  return `<tr>
-   <td>${safe(String(u.email||'').replace(/@mm\\.local$/i,''))}</td>
-   <td><span class="role-pill">${u.role==='admin'?'ADMIN':u.role==='manager'?'QUẢN LÝ':'CHỈ XEM'}</span></td>
-   <td>${active?'<span style="color:#15803d;font-weight:700">Đang hoạt động</span>':'<span style="color:#b91c1c;font-weight:700">Đã vô hiệu hóa</span>'}</td>
-   <td><button type="button" class="${active?'gray':''} account-active-toggle" data-email="${safe(String(u.email||'').replace(/@mm\\.local$/i,''))}" data-active="${active?'1':'0'}" ${isSelf?'disabled title="Không thể tự vô hiệu hóa tài khoản đang đăng nhập"':''}>${active?'Vô hiệu hóa':'Kích hoạt lại'}</button></td>
-  </tr>`;
- }).join('')||'<tr><td colspan="4">Chưa có tài khoản.</td></tr>';
+ try{
+  const [a,p]=await Promise.all([client.rpc('mm70_admin_list_accounts'),client.rpc('mm69_admin_list_permissions')]);
+  if(a.error||p.error)throw new Error((a.error||p.error).message);
+  const access=p.data||{};
+  // SQL returns existing explicit settings + migration allowlist; see SQL_V69.
+  const permissions=access.permissions||access,legacy=access.legacy;
+  const blocked=new Set(access.blocked||[]);
+  mm69Accounts=(a.data||[]).map(u=>{
+   const legacyDisabled=u.role==='disabled'||u.is_active===false||u.is_active==='false';
+   return {...u,legacyDisabled,is_active:!legacyDisabled&&!blocked.has(u.user_id),permissions:permissions[u.user_id],legacy:Array.isArray(legacy)?legacy.includes(u.user_id):undefined};
+  }).sort((x,y)=>mm69Identity(x.email).localeCompare(mm69Identity(y.email),'vi',{numeric:true}));
+  body.innerHTML=mm69Accounts.map((u,i)=>{
+   const active=u.is_active!==false,protectedAdmin=u.role==='admin'||u.user_id===loadedSessionUserId;
+   const levels=mm69AccountPermissions(u);
+   const chips=protectedAdmin?'<span class="role-pill">ADM · Toàn quyền</span>':MM69_TABS.map(k=>`<span class="mm69-chip" data-level="${levels[k]||'none'}">${MM69_NAMES[k]}: ${MM69_LEVELS[levels[k]||'none']}</span>`).join('');
+   return `<tr><td class="mm69-account-id">${safe(mm69Identity(u.email))}</td><td><div class="mm69-chips">${chips}</div></td><td>${active?'<span style="color:#15803d;font-weight:700">Hoạt động</span>':'<span style="color:#b91c1c;font-weight:700">Vô hiệu hóa</span>'}</td><td><div class="mm69-account-actions">${protectedAdmin?'<span class="note">ADM được bảo vệ</span>':`<button type="button" data-account-edit="${i}">Cấp quyền</button><button type="button" class="gray" data-account-toggle="${i}" ${u.legacyDisabled?'disabled title="Tài khoản bị khóa từ hệ thống cũ"':''}>${u.legacyDisabled?'Khóa cũ':active?'Vô hiệu hóa':'Kích hoạt'}</button>`}</div></td></tr>`;
+  }).join('')||'<tr><td colspan="4">Chưa có tài khoản.</td></tr>';
+ }catch(error){body.innerHTML=`<tr><td colspan="4">Không tải được: ${safe(error.message||error)}</td></tr>`}
 }
 $('refreshAccountList').onclick=loadAccountList;
 $('accountListBody').addEventListener('click',async ev=>{
- const btn=ev.target.closest('.account-active-toggle');if(!btn)return;
- const email=btn.dataset.email, next=btn.dataset.active!=='1';
- const action=next?'kích hoạt lại':'vô hiệu hóa';
- if(!confirm(`Bạn chắc chắn muốn ${action} tài khoản ${email}?`))return;
- btn.disabled=true;
- const {data,error}=await client.rpc('admin_set_user_active',{p_email:email,p_is_active:next});
- btn.disabled=false;
- if(error){message('roleAdminMsg','Không cập nhật được trạng thái: '+error.message);return}
- message('roleAdminMsg',data||'Đã cập nhật trạng thái tài khoản.');
- await loadAccountList();
+ if(currentUserRole!=='admin')return;
+ const edit=ev.target.closest('[data-account-edit]'),toggle=ev.target.closest('[data-account-toggle]');
+ const u=mm69Accounts[Number((edit||toggle)?.dataset[edit?'accountEdit':'accountToggle'])];
+ if(!u||u.role==='admin'||u.user_id===loadedSessionUserId)return;
+ if(edit){
+  mm69Target=u;$('roleEmail').value=mm69Identity(u.email);$('roleEmail').disabled=true;
+  $('mm69Password').value='';$('mm69Password').disabled=true;$('mm69PasswordLabel').hidden=true;
+  $('mm69FormTitle').textContent='Cấp quyền cho '+mm69Identity(u.email);$('saveUserRole').textContent='Lưu phân quyền';
+  $('mm69CancelEdit').classList.remove('hidden');mm69FillPermissions(mm69AccountPermissions(u));
+  $('mm69FormTitle').scrollIntoView?.({behavior:'smooth',block:'center'});return;
+ }
+ if(u.legacyDisabled)return;
+ const next=u.is_active===false;
+ if(!confirm((next?'Kích hoạt':'Vô hiệu hóa')+' tài khoản '+mm69Identity(u.email)+'?'))return;
+ toggle.disabled=true;
+ try{
+  const r=await client.rpc('mm70_admin_set_user_active',{p_user_id:u.user_id,p_is_active:next});
+  if(r.error||r.data!==true)throw new Error(r.error?.message||'Không cập nhật được trạng thái.');
+  message('roleAdminMsg','Đã cập nhật trạng thái tài khoản.');await loadAccountList();
+ }catch(error){message('roleAdminMsg','Không cập nhật được: '+error.message)}finally{toggle.disabled=false}
 });
+// Dynamic rows are re-rendered by date, group and search. Keep their edit controls read-only.
+if(typeof MutationObserver!=='undefined'){
+ const observer=new MutationObserver(()=>{if(loadedSessionUserId)mm69ApplyReadOnly()});
+ ['employees','attendance','overtime'].forEach(id=>observer.observe($(id),{childList:true,subtree:true}));
+}
+
 if(client?.auth){
  client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>showSession(session).catch(error=>message('appMsg',error.message)),0)});
  client.auth.getSession().then(({data})=>showSession(data.session)).catch(err=>{
@@ -2028,7 +2198,7 @@ function toggleEmployeeGroupManager(){
 $('toggleGroupManagerTop').onclick=toggleEmployeeGroupManager;
 $('importEmployeeBtn').onclick=()=>$('excelFile').click();
 
-$('addGroup').onclick=async()=>{
+$('addGroup').onclick=async()=>{if(!mm69RequireEdit('employees'))return;
  const name=$('groupName').value.trim();
  if(!name){alert('Vui lòng nhập tên nhóm.');return}
  if(TEAMS.some(t=>t.toLowerCase()===name.toLowerCase())){alert('Tên nhóm đã tồn tại.');return}
@@ -2037,7 +2207,7 @@ $('addGroup').onclick=async()=>{
  if(error){alert('Không thêm được nhóm: '+error.message);return}
  $('groupName').value='';await loadAll();$('groupManagerPanel').classList.remove('hidden');renderGroupList();alert('Đã thêm nhóm '+name);
 };
-window.deleteGroupByName=async name=>{
+window.deleteGroupByName=async name=>{if(!mm69RequireEdit('employees'))return;
  const count=employees.filter(e=>e.team===name).length;
  if(count){alert(`Không thể xóa nhóm ${name} vì còn ${count} nhân viên. Hãy chuyển nhân viên sang nhóm khác trước.`);return}
  if(!confirm(`Xóa nhóm "${name}"?`))return;
@@ -2058,7 +2228,7 @@ function duplicateEmployeeCodeMessage(existing, code){
 }
 window.editEmployee=id=>{inlineEditingEmployeeId=id;renderEmployees()};
 window.cancelInlineEmployee=()=>{inlineEditingEmployeeId=null;renderEmployees()};
-window.saveInlineEmployee=async id=>{
+window.saveInlineEmployee=async id=>{if(!mm69RequireEdit('employees'))return;
  const data={
   hire_date:$(`inlineHire_${id}`).value||null,
   position:$(`inlinePosition_${id}`).value,
@@ -2076,7 +2246,7 @@ window.saveInlineEmployee=async id=>{
  inlineEditingEmployeeId=null;await loadAll();alert('Đã cập nhật nhân viên.');
 };
 $('employeeForm').onsubmit=async ev=>{
- ev.preventDefault();
+ ev.preventDefault();if(!mm69RequireEdit('employees'))return;
  const id=$('editId').value.trim();
  const data={hire_date:$('empHireDate').value||null,position:$('empPosition').value,employee_code:$('empCode').value.trim(),full_name:$('empName').value.trim(),phone:$('empPhone').value.trim()||null,team:$('empTeam').value,shift:$('empShift').value,classification:$('empClassification').value};
  if(!data.employee_code||!data.full_name){alert('Mã nhân viên và họ tên không được để trống.');return}
@@ -2104,7 +2274,7 @@ window.editEmployee=id=>{
  if(firstField) firstField.focus();
 };
 $('cancelEdit').onclick=()=>{$('employeeForm').reset();['empHireDate','empCode','empName','empPhone','empTeam','empShift','empPosition','empClassification'].forEach(id=>{const field=$(id);if(field)field.value=''});$('editId').value='';$('saveEmpBtn').textContent='Thêm nhân viên';$('cancelEdit').classList.add('hidden')};
-window.deactivateEmployee=async id=>{
+window.deactivateEmployee=async id=>{if(!mm69RequireEdit('employees'))return;
  const employee=employees.find(e=>String(e.id)===String(id));
  if(!employee)return;
  if(!confirm(`Đánh dấu "${employee.full_name}" là đã nghỉ việc?\\n\\nNhân viên sẽ không còn xuất hiện trong danh sách làm việc, điểm danh và đăng ký OT từ ngày hôm nay. Dữ liệu điểm danh, OT và báo cáo các ngày cũ vẫn được giữ nguyên.`))return;
@@ -2117,7 +2287,7 @@ window.deactivateEmployee=async id=>{
 window.archiveFormerEmployee=async (id,btn)=>{
  const employee=allEmployees.find(e=>String(e.id)===String(id));
  if(!employee||employee.is_active!==false||employee.is_archived)return;
- if(!['admin','manager'].includes(currentUserRole)){alert('Chỉ ADMIN hoặc QUẢN LÝ được thực hiện thao tác này.');return;}
+ if(!mm69RequireEdit('employees'))return;
  if(!confirm(`Xóa "${employee.full_name}" khỏi danh sách đã nghỉ? Lịch sử vẫn được giữ nguyên.`))return;
  if(btn)setBusy(btn,true,'Xóa khỏi danh sách ẩn');
  try{
@@ -2132,7 +2302,7 @@ window.archiveFormerEmployee=async (id,btn)=>{
  }catch(error){alert('Không thể xóa: '+(error.message||error)+'\nKiểm tra đã chạy SQL_V61.sql và quyền tài khoản.');}
  finally{if(btn)setBusy(btn,false,'Xóa khỏi danh sách ẩn');}
 };
-window.activateEmployee=async id=>{
+window.activateEmployee=async id=>{if(!mm69RequireEdit('employees'))return;
  const employee=(allEmployees||employees).find(e=>String(e.id)===String(id));
  if(!employee)return;
  if(!confirm(`Bật lại nhân viên "${employee.full_name}"?\\n\\nNhân viên sẽ xuất hiện trở lại trong danh sách làm việc, điểm danh và đăng ký OT.`))return;
@@ -2295,7 +2465,7 @@ $('attendanceDoneSelectAll').onchange=ev=>{
  updateAttendanceHeaderSelectAll();
 };
 // Shared cancellation: verify returned rows, then reload authoritative records.
-async function cancelAttendanceIds(ids,button){
+async function cancelAttendanceIds(ids,button){if(!mm69RequireEdit('attendance'))return;
  const date=$('attendanceDate').value;
  if(!date||!ids.length)return;
  const originalText=button.textContent;
@@ -2324,7 +2494,7 @@ $('cancelAttendanceSelected').onclick=()=>{
  if(!ids.length){alert('Vui lòng chọn nhân viên trong mục Đã điểm danh cần hủy.');return;}
  cancelAttendanceIds(ids,$('cancelAttendanceSelected'));
 };
-function handleAttendanceTableChange(ev){
+function handleAttendanceTableChange(ev){if(!mm69CanEdit('attendance'))return;
  const box=ev.target.closest('.attendance-select');
  if(box){
   const id=String(box.dataset.employeeId);
@@ -2340,7 +2510,7 @@ function handleAttendanceTableChange(ev){
  else attendanceDraft.delete(employeeId);
  renderAttendance();
 }
-async function saveOneAttendanceEmployee(employeeId,button){
+async function saveOneAttendanceEmployee(employeeId,button){if(!mm69RequireEdit('attendance'))return;
  const date=$('attendanceDate').value;
  const status=attendanceDraft.get(String(employeeId));
  if(!date){alert('Vui lòng chọn ngày điểm danh.');return}
@@ -2385,7 +2555,7 @@ async function saveOneAttendanceEmployee(employeeId,button){
 });
 
 
-$('saveAttendance').onclick=async()=>{
+$('saveAttendance').onclick=async()=>{if(!mm69RequireEdit('attendance'))return;
  syncVisibleAttendanceDraft();
  const date=$('attendanceDate').value;if(!date){alert('Vui lòng chọn ngày điểm danh.');return}
  const payload=[...attendanceDraft.entries()].filter(([id])=>employees.some(e=>String(e.id)===id)).map(([employee_id,status])=>({employee_id,attendance_date:date,status,shift:attendanceShift}));
@@ -2465,7 +2635,7 @@ $('attendanceExcelFile').addEventListener('change',async ev=>{
   previewAttendance(rows);
  }catch(err){alert('Không đọc được file điểm danh: '+err.message)}
 });
-$('applyAttendanceExcel').onclick=async()=>{
+$('applyAttendanceExcel').onclick=async()=>{if(!mm69RequireEdit('attendance'))return;
  const date=$('attendanceDate').value;if(!date){alert('Vui lòng chọn Ngày điểm danh trước khi upload.');return}
  if(!attendanceExcelRows.length||attendanceExcelRows.some(x=>x.error))return;
  const payload=attendanceExcelRows.map(x=>({employee_id:x.employee_id,attendance_date:date,status:x.status,shift:attendanceShift}));
@@ -2595,7 +2765,7 @@ $('excelFile').addEventListener('change',async ev=>{
   previewExcel(rows);
  }catch(err){alert('Không đọc được file Excel: '+err.message)}
 });
-$('applyExcel').onclick=async()=>{
+$('applyExcel').onclick=async()=>{if(!mm69RequireEdit('employees'))return;
  if(!excelRows.length||excelRows.some(x=>x.error))return;
  const b=$('applyExcel');b.disabled=true;b.textContent='Đang cập nhật...';
  let inserted=0,updated=0,failed=[];
@@ -2759,7 +2929,7 @@ function renderOtStandards(){
   <td data-label="Nhóm">Total</td>${totalAct.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ">${v||''}</td>`).join('')}<td data-label="Tổng giờ OT">${fmt(totalActHours)}</td><td data-label="GAP">${fmt(totalActHours-totalStdHours)}</td>
  </tr>`;
 }
-$('saveOtStandards').onclick=async()=>{
+$('saveOtStandards').onclick=async()=>{if(!mm69RequireEdit('overtime'))return;
  const date=$('otDate').value;
  const inputs=[...document.querySelectorAll('.ot-standard-input')];
  const payload=inputs.map(i=>({standard_date:date,team:i.dataset.team,hour_code:(normalizeOtHour(i.dataset.hour)===null?String(i.dataset.hour).replace(/h$/i,''):String(normalizeOtHour(i.dataset.hour))),standard_count:Math.max(0,Number(i.value)||0)}));
@@ -3427,12 +3597,12 @@ function renderOvertime(){
  }
  renderOtHistory();
 }
-function setOtSelected(id,checked){
+function setOtSelected(id,checked){if(!mm69CanEdit('overtime'))return;
  const d=$('otDate').value,key=otDraftKey(d,id),v=otDraft.get(key);
  if(v){v.selected=checked;otDraft.set(key,v)}
  updateOtSelectedCount();
 }
-function setOtSelectedAll(checked){
+function setOtSelectedAll(checked){if(!mm69CanEdit('overtime'))return;
  const d=$('otDate')?.value||'',team=$('otTeam')?.value||'',q=($('otSearch')?.value||'').toLowerCase();
  initOtDraftForDate(d);
  const visible=workingEmployeesOn(d).filter(x=>(!team||x.team===team)&&([x.employee_code,x.full_name,x.team,x.classification].join(' ').toLowerCase().includes(q)));
@@ -3442,7 +3612,7 @@ function setOtSelectedAll(checked){
  });
  renderOvertime();
 }
-function setOtField(id,field,value){
+function setOtField(id,field,value){if(!mm69CanEdit('overtime'))return;
  const d=$('otDate').value,key=otDraftKey(d,id),v=otDraft.get(key);
  if(v){
   v[field]=field==='hours'&&normalizeOtHour(value)!==null?String(normalizeOtHour(value)):value;
@@ -3527,7 +3697,7 @@ if($('otClearAll'))$('otClearAll').onclick=()=>{const d=$('otDate')?.value||'';f
 if($('otFilterDate'))$('otFilterDate').onchange=async()=>{if(await refreshOvertimeData()){renderOtHistory();renderOtStandards()}};
 if($('otFilterTeam'))$('otFilterTeam').onchange=renderOtHistory;
 if($('otHistorySearch'))$('otHistorySearch').oninput=renderOtHistory;
-$('otSaveAll').onclick=async()=>{
+$('otSaveAll').onclick=async()=>{if(!mm69RequireEdit('overtime'))return;
  const d=$('otDate').value,selected=[...otDraft.values()].filter(v=>v.date===d&&v.selected&&String(v.hours||'').trim()!=='');
  if(!selected.length){alert('Bạn chưa chọn nhân viên nào để đăng ký OT.');return}
  const invalid=selected.find(v=>!OT_HOURS.includes(String(normalizeOtHour(v.hours))));
@@ -3547,7 +3717,7 @@ $('otSaveAll').onclick=async()=>{
   else{const refreshed=await refreshOvertimeData();if(refreshed){renderOtStandards();renderOvertime();renderOtHistory();alert(`Đã lưu OT cho ${selected.length} nhân viên. Bảng Thực Tế đã tính lại theo mã nhân viên duy nhất và dữ liệu mới nhất.`)}else{alert('Đã lưu OT nhưng chưa tải lại được dữ liệu mới nhất. Vui lòng tải lại tab OT.')}}
  }finally{$('otSaveAll').disabled=false;$('otSaveAll').textContent='Lưu tất cả OT đã chọn'}
 };
-window.removeSavedOt=async id=>{if(!confirm('Xóa đăng ký OT này?'))return;const {error}=await client.from('employee_overtime').delete().eq('id',id);if(error){alert(error.message);return}await loadAll();renderOvertime()};
+window.removeSavedOt=async id=>{if(!mm69RequireEdit('overtime'))return;if(!confirm('Xóa đăng ký OT này?'))return;const {error}=await client.from('employee_overtime').delete().eq('id',id);if(error){alert(error.message);return}await loadAll();renderOvertime()};
 
 
 // MBO: xếp loại theo từng nhân viên / tháng / năm, lưu riêng trên Supabase.
@@ -3609,7 +3779,13 @@ async function exportMboExcel(){
 $('mboExport').onclick=()=>mmExportAction($('mboExport'),exportMboExcel);
 
 function activateView(viewName, remember=true){
- if(viewName==='mbo'&&!requireMboAdmin())viewName='dashboard';
+ if(!mm69CanView(viewName))viewName=MM69_TABS.concat('mbo').find(mm69CanView);
+ $('mm69NoAccess').classList.toggle('hidden',!!viewName);
+ if(!viewName){
+  document.querySelectorAll('.tabs button,.view').forEach(x=>x.classList.remove('active'));
+  ['employeeNavActions','attendanceNavActions','downloadOtImageReport'].forEach(id=>$(id).style.display='none');
+  return;
+ }
  const button=document.querySelector(`.tabs button[data-view="${viewName}"]`);
  const target=$(viewName);
  if(!button||!target)return;
@@ -3619,6 +3795,7 @@ function activateView(viewName, remember=true){
  $('employeeNavActions').style.display=viewName==='employees'?'flex':'none';
  $('attendanceNavActions').style.display=viewName==='attendance'?'flex':'none';
  $('downloadOtImageReport').style.display=viewName==='overtime'?'inline-flex':'none';
+ mm69ApplyReadOnly();
  if(viewName==='overtime'){
   refreshOvertimeData().then(ok=>{if(ok){renderOvertime();renderOtHistory()}});
  }
