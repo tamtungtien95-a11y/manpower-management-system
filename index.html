@@ -973,9 +973,26 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <h2>Đăng nhập hệ thống</h2>
 <p class="note">Tài khoản được tạo trong Supabase Authentication.</p>
 <label>Mã nhân viên / Tên đăng nhập</label><input id="email" type="text" inputmode="text" autocomplete="username" placeholder="Ví dụ: 23040082 hoặc email Admin">
-<label style="margin-top:12px">Mật khẩu</label><input id="password" type="password" placeholder="Mật khẩu">
+<label style="margin-top:12px">Mật khẩu</label><input id="password" type="password" autocomplete="current-password" placeholder="Mật khẩu">
 <div class="actions" style="margin-top:14px"><button id="loginBtn">Đăng nhập</button></div>
 <div id="loginMsg" class="message hidden"></div>
+</section>
+
+<section id="passwordView" class="card login hidden">
+ <h2>Đổi mật khẩu</h2>
+ <p id="mm72PasswordNotice" class="note">Nhập mật khẩu đang sử dụng và mật khẩu mới.</p>
+ <form id="mm72PasswordForm">
+  <label>Mật khẩu hiện tại<input id="mm72OldPassword" type="password" autocomplete="current-password" required></label>
+  <label style="margin-top:12px">Mật khẩu mới<input id="mm72NewPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="Tối thiểu 6 ký tự"></label>
+  <label style="margin-top:12px">Nhập lại mật khẩu mới<input id="mm72ConfirmPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="Nhập lại mật khẩu mới"></label>
+  <p class="note" style="margin-top:8px">Khuyến nghị mật khẩu dài, khó đoán; không dùng lại 123456.</p>
+  <div class="actions" style="margin-top:14px;flex-wrap:wrap">
+   <button type="submit" id="mm72SavePassword">Lưu mật khẩu</button>
+   <button type="button" class="gray" id="mm72CancelPassword">Hủy</button>
+   <button type="button" class="gray" id="mm72PasswordLogout">Đăng xuất</button>
+  </div>
+ </form>
+ <div id="mm72PasswordMsg" class="message hidden" role="status" aria-live="polite"></div>
 </section>
 
 <main id="app" class="hidden">
@@ -1012,7 +1029,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
   <h4 id="mm69FormTitle">Tạo tài khoản mới</h4>
   <div class="mm69-fields">
    <label>ID nhân viên hoặc Gmail<input id="roleEmail" type="text" autocomplete="off" placeholder="Ví dụ: 25080043 hoặc Gmail"></label>
-   <label id="mm69PasswordLabel">Mật khẩu ban đầu<input id="mm69Password" type="password" autocomplete="new-password" minlength="8" placeholder="Tối thiểu 8 ký tự"></label>
+   <label id="mm69PasswordLabel">Mật khẩu ban đầu (mặc định 123456)<input id="mm69Password" type="password" autocomplete="new-password" minlength="6" value="123456" placeholder="Tối thiểu 6 ký tự"></label>
   </div>
   <h4>Quyền truy cập theo tab</h4>
   <div id="mm69PermissionGrid" class="mm69-perm-grid">
@@ -1990,16 +2007,18 @@ $('loginBtn').onclick=async()=>{
  setBusy(b,true,'Đăng nhập');
  const {error}=await client.auth.signInWithPassword({email:identity,password:$('password').value});
  setBusy(b,false,'Đăng nhập');
- if(error)message('loginMsg',friendlyAuthError(error));
+ if(error)message('loginMsg',friendlyAuthError(error));else $('password').value='';
 };
 
 const MM69_TABS=['dashboard','employees','attendance','overtime','mbo','accounts'];
 const MM69_NAMES={dashboard:'Tổng quan',employees:'Nhân viên',attendance:'Điểm danh',overtime:'OT',mbo:'MBO',accounts:'TK'};
 const MM69_LEVELS={none:'Ẩn',view:'Xem',edit:'Sửa'};
 let loadedSessionUserId=null,currentUserRole='viewer',mm69Permissions={},mm69Accounts=[],mm69Target=null,mm69SessionGeneration=0;
+let mm72MustChange=false,mm72PasswordOpen=false,mm72Ready=false,mm72Checking=false;
+const MM72_DEFAULT_PASSWORD='123456';
 const mm69Identity=email=>String(email||'').replace(/@mm\.local$/i,'');
-function mm69CanView(tab){return currentUserRole==='admin'||['view','edit'].includes(mm69Permissions[tab]);}
-function mm69CanEdit(tab){return currentUserRole==='admin'||mm69Permissions[tab]==='edit';}
+function mm69CanView(tab){return !mm72MustChange&&(currentUserRole==='admin'||['view','edit'].includes(mm69Permissions[tab]));}
+function mm69CanEdit(tab){return !mm72MustChange&&(currentUserRole==='admin'||mm69Permissions[tab]==='edit');}
 function mm69RequireEdit(tab){if(mm69CanEdit(tab))return true;alert('Tài khoản chỉ được xem, không có quyền thay đổi dữ liệu.');return false;}
 async function loadCurrentUserRole(){
  const r=await client.rpc('mm70_effective_role');
@@ -2007,7 +2026,7 @@ async function loadCurrentUserRole(){
  currentUserRole=r.data||'viewer';
  if(currentUserRole==='disabled'){mm69Permissions={};return;}
  const p=await client.rpc('mm69_my_permissions');
- if(p.error)throw new Error('Chưa tải được quyền theo tab. Kiểm tra SQL_V71.sql: '+p.error.message);
+ if(p.error)throw new Error('Chưa tải được quyền theo tab. Kiểm tra SQL_V72.sql: '+p.error.message);
  mm69Permissions=p.data||{};
 }
 const mm69ControlSelectors={
@@ -2046,12 +2065,78 @@ function requireMboView(){
 }
 function renderRoleControls(email){
  applyMboRoleAccess();
- $('userArea').innerHTML=`<span>${safe(mm69Identity(email))}</span> <span class="role-pill">${currentUserRole==='admin'?'ADM':Object.values(mm69Permissions).includes('edit')?'PHÂN QUYỀN':'CHỈ XEM'}</span> <button class="gray" id="logoutBtn">Đăng xuất</button>`;
+ $('userArea').innerHTML=`<span>${safe(mm69Identity(email))}</span> <span class="role-pill">${currentUserRole==='admin'?'ADM':Object.values(mm69Permissions).includes('edit')?'PHÂN QUYỀN':'CHỈ XEM'}</span> <button class="gray" id="openPasswordChange">Đổi mật khẩu</button> <button class="gray" id="logoutBtn">Đăng xuất</button>`;
  if($('logoutBtn'))$('logoutBtn').onclick=()=>client.auth.signOut();
+ if($('openPasswordChange'))$('openPasswordChange').onclick=()=>mm72ShowPassword(mm72MustChange);
+}
+function mm72ClearPasswordForm(){
+ ['mm72OldPassword','mm72NewPassword','mm72ConfirmPassword'].forEach(id=>$(id).value='');
+ $('mm72PasswordMsg').classList.add('hidden');
+}
+function mm72ShowPassword(required=false){
+ if(!loadedSessionUserId)return;
+ mm72MustChange=mm72MustChange||required;
+ mm72PasswordOpen=true;
+ mm72ClearPasswordForm();
+ $('mm72PasswordNotice').textContent=mm72MustChange?'Mật khẩu đang là mật khẩu ban đầu hoặc vừa được ADM đặt lại. Đổi mật khẩu trước khi sử dụng hệ thống.':'Nhập mật khẩu đang sử dụng và mật khẩu mới.';
+ $('mm72CancelPassword').hidden=mm72MustChange;
+ $('app').classList.add('hidden');
+ $('loginView').classList.add('hidden');
+ $('passwordView').classList.remove('hidden');
+ $('mm72OldPassword').focus?.();
+}
+function mm72HidePassword(){
+ mm72PasswordOpen=false;mm72ClearPasswordForm();$('passwordView').classList.add('hidden');
+}
+async function mm72Invoke(body){
+ const r=await client.functions.invoke('mm-create-account',{body});
+ if(r.error){
+  let detail;try{detail=await r.error.context?.json()}catch(_){}
+  let reason=detail?.error||r.error.message||'Không gọi được Edge Function.';
+  if(r.error.name==='FunctionsFetchError'||reason.includes('Failed to send a request'))reason+=' — Kiểm tra đã Deploy Edge Function mm-create-account V72 trong đúng Supabase project.';
+  throw new Error(reason);
+ }
+ if(r.data?.ok!==true)throw new Error(r.data?.error||'Chưa xác nhận thao tác thành công.');
+ return r.data;
+}
+$('mm72CancelPassword').onclick=()=>{
+ if(mm72MustChange||!loadedSessionUserId)return;
+ mm72HidePassword();$('app').classList.remove('hidden');
+};
+$('mm72PasswordLogout').onclick=()=>client.auth.signOut();
+$('mm72PasswordForm').onsubmit=async ev=>{
+ ev.preventDefault();
+ if(!loadedSessionUserId||!mm72PasswordOpen)return;
+ const oldPass=$('mm72OldPassword').value,newPass=$('mm72NewPassword').value,retype=$('mm72ConfirmPassword').value;
+ if(!oldPass||newPass.length<6||new TextEncoder().encode(newPass).length>72){message('mm72PasswordMsg','Nhập mật khẩu hiện tại và mật khẩu mới ít nhất 6 ký tự (tối đa 72 byte).');return}
+ if(newPass!==retype){message('mm72PasswordMsg','Hai mật khẩu mới không khớp.');return}
+ if(newPass===oldPass||newPass===MM72_DEFAULT_PASSWORD){message('mm72PasswordMsg','Mật khẩu mới phải khác mật khẩu hiện tại và khác 123456.');return}
+ const b=$('mm72SavePassword');setBusy(b,true,'Lưu mật khẩu');
+ try{
+  await mm72Invoke({action:'change_password',current_password:oldPass,new_password:newPass});
+  // Clear local inputs and require a fresh login with the new password.
+  mm72ClearPasswordForm();$('password').value='';
+  let logoutError=false;
+  try{const r=await client.auth.signOut({scope:'local'});logoutError=!!r?.error}catch(_){logoutError=true}
+  await showSession(null);
+  message('loginMsg',logoutError?'Đã đổi mật khẩu. Nếu cần, tải lại trang và đăng nhập bằng mật khẩu mới.':'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.');
+ }catch(error){$('mm72OldPassword').value='';message('mm72PasswordMsg','Lỗi: '+(error.message||error))}
+ finally{setBusy(b,false,'Lưu mật khẩu')}
+};
+async function mm72RefreshPasswordStatus(){
+ if(!loadedSessionUserId||!mm72Ready||mm72Checking||mm72MustChange)return;
+ const g=mm69SessionGeneration;mm72Checking=true;
+ try{
+  const p=await client.rpc('mm72_password_pending');
+  if(!p.error&&p.data===true&&g===mm69SessionGeneration&&loadedSessionUserId){
+   mm72MustChange=true;mm69Permissions={};applyMboRoleAccess();mm72ShowPassword(true);
+  }
+ }catch(_){}
+ finally{mm72Checking=false}
 }
 async function showSession(session){
  if(!session){
-  ++mm69SessionGeneration;loadedSessionUserId=null;currentUserRole='viewer';mm69Permissions={};mm69Accounts=[];mm69Target=null;
+  ++mm69SessionGeneration;loadedSessionUserId=null;currentUserRole='viewer';mm69Permissions={};mm69Accounts=[];mm69Target=null;mm72MustChange=false;mm72Ready=false;mm72HidePassword();
   $('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('accounts').classList.remove('active');
   $('userArea').innerHTML='';$('accountListBody').innerHTML='';mm69ResetForm();
   allEmployees=[];employees=[];attendanceRecords=[];overtimeRecords=[];otStandards=[];mboGrades.clear();mboRows=[];
@@ -2059,19 +2144,24 @@ async function showSession(session){
  }
  const userId=session.user.id;
  if(loadedSessionUserId===userId)return;
- const generation=++mm69SessionGeneration;loadedSessionUserId=userId;
+ const generation=++mm69SessionGeneration;loadedSessionUserId=userId;mm72MustChange=false;mm72Ready=false;mm72HidePassword();
  $('app').classList.add('hidden');$('accounts').classList.remove('active');
  try{
   await loadCurrentUserRole();
   if(generation!==mm69SessionGeneration)return;
   if(currentUserRole==='disabled')throw new Error('Tài khoản đã bị ADM vô hiệu hóa.');
+  const pw=await client.rpc('mm72_password_pending');
+  if(generation!==mm69SessionGeneration)return;
+  if(pw.error||typeof pw.data!=='boolean')throw new Error('Chưa kiểm tra được trạng thái mật khẩu. Kiểm tra SQL_V72.sql.');
+  mm72MustChange=pw.data;mm72Ready=true;
   renderRoleControls(session.user.email);
+  if(mm72MustChange){mm72ShowPassword(true);return;}
   if(!await loadAll())throw new Error('Không tải được dữ liệu. Kiểm tra kết nối hoặc phân quyền.');
   if(generation!==mm69SessionGeneration)return;
   $('loginView').classList.add('hidden');$('app').classList.remove('hidden');restoreActiveView();
  }catch(error){
   if(generation!==mm69SessionGeneration)return;
-  loadedSessionUserId=null;currentUserRole='viewer';mm69Permissions={};
+  loadedSessionUserId=null;currentUserRole='viewer';mm69Permissions={};mm72MustChange=false;mm72Ready=false;mm72HidePassword();
   $('app').classList.add('hidden');$('loginView').classList.remove('hidden');
   await client.auth.signOut();
   message('loginMsg',error.message||'Không thể tải quyền truy cập.');
@@ -2095,7 +2185,7 @@ function mm69FillPermissions(p={}){
 function mm69ResetForm(){
  mm69Target=null;
  $('roleEmail').value='';$('roleEmail').disabled=false;
- $('mm69Password').value='';$('mm69PasswordLabel').hidden=false;
+ $('mm69Password').value=MM72_DEFAULT_PASSWORD;$('mm69PasswordLabel').hidden=false;
  $('mm69Password').disabled=false;
  $('mm69FormTitle').textContent='Tạo tài khoản mới';
  $('saveUserRole').textContent='Tạo tài khoản';
@@ -2111,12 +2201,12 @@ $('mm69AllNone').onclick=()=>mm69FillPermissions();
 $('mm69CancelEdit').onclick=mm69ResetForm;
 $('saveUserRole').onclick=async()=>{
  if(!mm69CanEdit('accounts'))return;
- const target=mm69Target,identity=$('roleEmail').value.trim(),password=$('mm69Password').value,permissions=mm69ReadPermissions();
+ const target=mm69Target,identity=$('roleEmail').value.trim(),password=$('mm69Password').value||MM72_DEFAULT_PASSWORD,permissions=mm69ReadPermissions();
  if(target&&target.can_manage!==true){message('roleAdminMsg','Không có quyền sửa tài khoản này.');return}
  if(MM69_TABS.some(k=>mm71Rank(permissions[k])>mm71Rank(mm71MaxGrant(k)))){message('roleAdminMsg','Không được cấp quyền vượt phạm vi.');return}
  if(!target){
   if(!/^\d{4,20}$/.test(identity)&&!/^\S+@gmail\.com$/i.test(identity)){message('roleAdminMsg','Nhập ID từ 4–20 chữ số hoặc Gmail hợp lệ.');return}
-  if(password.length<8||new TextEncoder().encode(password).length>72){message('roleAdminMsg','Mật khẩu tối thiểu 8 ký tự, tối đa 72 byte.');return}
+  if(password.length<6||new TextEncoder().encode(password).length>72){message('roleAdminMsg','Mật khẩu tối thiểu 6 ký tự, tối đa 72 byte.');return}
  }
  const b=$('saveUserRole'),label=target?'Lưu phân quyền':'Tạo tài khoản';
  setBusy(b,true,label);
@@ -2125,17 +2215,10 @@ $('saveUserRole').onclick=async()=>{
    const r=await client.rpc('mm71_set_permissions',{p_user_id:target.user_id,p_permissions:permissions});
    if(r.error||r.data!==true)throw new Error(r.error?.message||'Không lưu được quyền.');
   }else{
-   const r=await client.functions.invoke('mm-create-account',{body:{identity,password,permissions}});
-   if(r.error){
-    let detail;try{detail=await r.error.context?.json()}catch(_){}
-    let reason=detail?.error||r.error.message||'Không gọi được Edge Function.';
-    if(r.error.name==='FunctionsFetchError'||reason.includes('Failed to send a request'))reason+=' — Kiểm tra đã Deploy Edge Function mm-create-account V71 trong đúng Supabase project.';
-    throw new Error(reason);
-   }
-   if(r.data?.ok!==true)throw new Error(r.data?.error||'Chưa xác nhận tạo tài khoản thành công.');
+   await mm72Invoke({action:'create',identity,password,permissions});
   }
   mm69ResetForm();
-  message('roleAdminMsg',target?'Đã lưu phân quyền. Tài khoản sẽ nhận quyền mới khi làm mới trang.':'Đã tạo tài khoản '+identity+' và cấp quyền. Có thể đăng nhập bằng ID hoặc Gmail đã tạo.');
+  message('roleAdminMsg',target?'Đã lưu phân quyền. Tài khoản sẽ nhận quyền mới khi làm mới trang.':'Đã tạo tài khoản '+identity+' và cấp quyền. Nhân viên cần đổi mật khẩu ở lần đăng nhập đầu tiên.');
   await loadAccountList();
  }catch(error){message('roleAdminMsg','Lỗi: '+(error.message||error))}
  finally{b.disabled=false;b.textContent=mm69Target?'Lưu phân quyền':'Tạo tài khoản'}
@@ -2147,22 +2230,36 @@ async function loadAccountList(){
   const a=await client.rpc('mm71_list_accounts');
   if(gen!==mm69SessionGeneration||!mm69CanView('accounts'))return;
   if(a.error)throw new Error(a.error.message);
-  if(!Array.isArray(a.data))throw new Error('Danh sách tài khoản không hợp lệ. Kiểm tra SQL V71.');
+  if(!Array.isArray(a.data))throw new Error('Danh sách tài khoản không hợp lệ. Kiểm tra SQL V72.');
   mm69Accounts=a.data.sort((x,y)=>mm69Identity(x.email).localeCompare(mm69Identity(y.email),'vi',{numeric:true}));
   body.innerHTML=mm69Accounts.map((u,i)=>{
    const active=u.is_active!==false,protectedAdmin=u.role==='admin',canManage=mm69CanEdit('accounts')&&u.can_manage===true&&!protectedAdmin&&u.user_id!==loadedSessionUserId;
    const levels=mm69AccountPermissions(u);
+   const resetControl=currentUserRole==='admin'&&canManage?`<button type="button" class="gray" data-account-reset="${i}">Reset MK</button>`:'';
+   const pendingLabel=u.must_change_password===true?'<div class="note" style="color:#b45309">Cần đổi MK</div>':'';
    const chips=protectedAdmin?'<span class="role-pill">ADM · Toàn quyền</span>':MM69_TABS.map(k=>`<span class="mm69-chip" data-level="${safe(levels[k]||'none')}">${MM69_NAMES[k]}: ${MM69_LEVELS[levels[k]||'none']||'Ẩn'}</span>`).join('');
-   return `<tr><td class="mm69-account-id">${safe(mm69Identity(u.email))}</td><td><div class="mm69-chips">${chips}</div></td><td>${u.role==='unknown'?'<span class="note">Chưa đồng bộ</span>':active?'<span style="color:#15803d;font-weight:700">Hoạt động</span>':'<span style="color:#b91c1c;font-weight:700">Vô hiệu hóa</span>'}</td><td><div class="mm69-account-actions">${protectedAdmin?'<span class="note">ADM được bảo vệ</span>':canManage?`<button type="button" data-account-edit="${i}">Cấp quyền</button><button type="button" class="gray" data-account-toggle="${i}" ${u.legacy_disabled?'disabled title="Tài khoản bị khóa từ hệ thống cũ hoặc Auth"':''}>${u.legacy_disabled?'Khóa cũ':active?'Vô hiệu hóa':'Kích hoạt'}</button>`:'<span class="note">Chỉ xem</span>'}</div></td></tr>`;
+   return `<tr><td class="mm69-account-id">${safe(mm69Identity(u.email))}</td><td><div class="mm69-chips">${chips}</div></td><td>${u.role==='unknown'?'<span class="note">Chưa đồng bộ</span>':active?'<span style="color:#15803d;font-weight:700">Hoạt động</span>':'<span style="color:#b91c1c;font-weight:700">Vô hiệu hóa</span>'}${pendingLabel}</td><td><div class="mm69-account-actions">${protectedAdmin?'<span class="note">ADM được bảo vệ</span>':canManage?`<button type="button" data-account-edit="${i}">Cấp quyền</button><button type="button" class="gray" data-account-toggle="${i}" ${u.legacy_disabled?'disabled title="Tài khoản bị khóa từ hệ thống cũ hoặc Auth"':''}>${u.legacy_disabled?'Khóa cũ':active?'Vô hiệu hóa':'Kích hoạt'}</button>${resetControl}`:'<span class="note">Chỉ xem</span>'}</div></td></tr>`;
   }).join('')||'<tr><td colspan="4">Chưa có tài khoản.</td></tr>';
  }catch(error){if(gen===mm69SessionGeneration)body.innerHTML=`<tr><td colspan="4">Không tải được: ${safe(error.message||error)}</td></tr>`}
 }
 $('refreshAccountList').onclick=loadAccountList;
 $('accountListBody').addEventListener('click',async ev=>{
  if(!mm69CanEdit('accounts'))return;
- const edit=ev.target.closest('[data-account-edit]'),toggle=ev.target.closest('[data-account-toggle]');
- const u=mm69Accounts[Number((edit||toggle)?.dataset[edit?'accountEdit':'accountToggle'])];
+ const edit=ev.target.closest('[data-account-edit]'),toggle=ev.target.closest('[data-account-toggle]'),reset=ev.target.closest('[data-account-reset]');
+ const u=mm69Accounts[Number((edit||toggle||reset)?.dataset[edit?'accountEdit':toggle?'accountToggle':'accountReset'])];
  if(!u||u.can_manage!==true||u.role==='admin'||u.user_id===loadedSessionUserId)return;
+ if(reset){
+  if(currentUserRole!=='admin'||mm72MustChange)return;
+  if(!confirm('Đặt lại mật khẩu của '+mm69Identity(u.email)+' thành 123456? Nhân viên phải đổi mật khẩu ở lần đăng nhập tiếp theo.'))return;
+  reset.disabled=true;
+  try{
+   await mm72Invoke({action:'reset_password',user_id:u.user_id});
+   message('roleAdminMsg','Đã reset mật khẩu '+mm69Identity(u.email)+' về 123456. Không thay đổi phân quyền.');
+   await loadAccountList();
+  }catch(error){message('roleAdminMsg','Không reset được mật khẩu: '+(error.message||error))}
+  finally{reset.disabled=false}
+  return;
+ }
  if(edit){
   mm69Target=u;$('roleEmail').value=mm69Identity(u.email);$('roleEmail').disabled=true;
   $('mm69Password').value='';$('mm69Password').disabled=true;$('mm69PasswordLabel').hidden=true;
@@ -2187,6 +2284,9 @@ if(typeof MutationObserver!=='undefined'){
 }
 
 if(client?.auth){
+ setInterval(mm72RefreshPasswordStatus,60000);
+ window.addEventListener('focus',mm72RefreshPasswordStatus);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)mm72RefreshPasswordStatus()});
  client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>showSession(session).catch(error=>message('appMsg',error.message)),0)});
  client.auth.getSession().then(({data})=>showSession(data.session)).catch(err=>{
   console.error('Không kiểm tra được phiên đăng nhập:',err);
