@@ -1004,6 +1004,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <button data-view="overtime">OT</button>
 <button data-view="mbo">MBO</button>
 <button data-view="accounts">TK</button>
+<button data-view="zaloBot" style="display:none">ZALO BOT</button>
 </div>
 <button type="button" id="downloadOtImageReport" class="ot-image-nav-button" style="display:none;margin-left:auto">Tải ảnh báo cáo</button>
 <div id="employeeNavActions" class="employee-nav-actions">
@@ -1252,7 +1253,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
   <p class="note" style="margin-top:10px">Xếp loại MBO: A+ (Xuất sắc), A, B+, B, C. Chọn xếp loại tại từng tháng để lưu tự động.</p>
  </div>
 </section>
-</main>
+<section id="zaloBot" class="view"><h2>ZALO BOT – IST REPORT</h2><p>ADM · Giờ Việt Nam · Ca C</p><p>Đi làm: 09:30 / 21:30 · OT: 17:00 / 05:00 hôm sau (ngày bắt đầu ca).</p><label>Ngày báo cáo</label><input type="date" id="istDate"><button id="istAttendance">Gửi ảnh nhân lực</button> <button id="istOT">Gửi ảnh OT</button> <button id="istHistory">Lịch sử gửi</button><pre id="istStatus" style="white-space:pre-wrap"></pre><p>Lịch tự động được cấu hình tại GitHub Actions. Token và nhóm nhận lưu trong Supabase Secrets.</p></section></main>
 <script>
 // MM-Manpower V61 | CẤU HÌNH TẬP TRUNG
 // DÁN Project URL và Publishable/anon key của Supabase vào hai dòng bên dưới.
@@ -2017,8 +2018,8 @@ let loadedSessionUserId=null,currentUserRole='viewer',mm69Permissions={},mm69Acc
 let mm72MustChange=false,mm72PasswordOpen=false,mm72Ready=false,mm72Checking=false;
 const MM72_DEFAULT_PASSWORD='123456';
 const mm69Identity=email=>String(email||'').replace(/@mm\.local$/i,'');
-function mm69CanView(tab){return !mm72MustChange&&(currentUserRole==='admin'||['view','edit'].includes(mm69Permissions[tab]));}
-function mm69CanEdit(tab){return !mm72MustChange&&(currentUserRole==='admin'||mm69Permissions[tab]==='edit');}
+function mm69CanView(tab){if(tab==='zaloBot')return !mm72MustChange&&currentUserRole==='admin';return !mm72MustChange&&(currentUserRole==='admin'||['view','edit'].includes(mm69Permissions[tab]));}
+function mm69CanEdit(tab){if(tab==='zaloBot')return mm69CanView(tab);return !mm72MustChange&&(currentUserRole==='admin'||mm69Permissions[tab]==='edit');}
 function mm69RequireEdit(tab){if(mm69CanEdit(tab))return true;alert('Tài khoản chỉ được xem, không có quyền thay đổi dữ liệu.');return false;}
 async function loadCurrentUserRole(){
  const r=await client.rpc('mm70_effective_role');
@@ -3907,13 +3908,14 @@ function activateView(viewName, remember=true){
   refreshOvertimeData().then(ok=>{if(ok){renderOvertime();renderOtHistory()}});
  }
  if(viewName==='mbo'){loadMboGrades().then(renderMbo);}
+ if(viewName==='zaloBot'){$('istDate').value=mmGetBusinessDate();$('istStatus').textContent='';}
  if(viewName==='accounts'){mm69ResetForm();$('roleAdminMsg').classList.add('hidden');loadAccountList();}
  if(remember)localStorage.setItem('mmManpowerActiveTab',viewName);
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>activateView(b.dataset.view));
 function restoreActiveView(){
  const saved=localStorage.getItem('mmManpowerActiveTab');
- const allowed=MM69_TABS;
+ const allowed=[...MM69_TABS,'zaloBot'];
  activateView(allowed.includes(saved)?saved:'dashboard',false);
 }
 function mmLocalDateString(date=new Date()){
@@ -4042,5 +4044,30 @@ window.addEventListener('focus',()=>mmApplyAutomaticDate(true));
   }
  });
 })();
+
+
+// V73: reuse the original V72 report renderers, no changes to personnel data.
+async function istRender(kind,date,shift=null){
+ if(!mm69CanView('zaloBot')||!mm72Ready)throw Error('ADM required');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Ngày không hợp lệ');
+ const field=$(kind==='ot'?'otDate':'summaryDate'), old=field.value;
+ try{field.value=date;
+ if(kind==='attendance'){
+ await refreshDashboardReportData();
+ if(shift){const shifts=[...new Set(attendanceRecords.filter(r=>r.date===date).map(r=>r.shift))];if(shifts.length!==1||shifts[0]!==shift)return null;}
+ return (await createWorkforceReportImage(buildWorkforceReportImageData())).dataUrl;
+ }
+ if(kind!=='ot')throw Error('Loại báo cáo không hợp lệ');
+ if(shift){const r=await mmFetchExportRows(()=>client.from('employee_attendance').select('shift').eq('attendance_date',date).order('id'));if(r.error)throw r.error;const shifts=[...new Set(r.data.map(x=>x.shift))];if(shifts.length!==1||shifts[0]!==shift)return null;}
+ $('otExcelImagePreview').removeAttribute('src');await $('downloadOtImageReport').onclick();
+ const img=$('otExcelImagePreview').getAttribute('src');$('otExcelPreviewModal').classList.add('hidden');if(!img?.startsWith('data:image/png'))throw Error('Không tạo được ảnh OT');return img;
+ }finally{field.value=old;}
+}
+async function istCall(body){const {data,error}=await client.functions.invoke('ist-report',{body});if(error)throw Error(error.message);return data;}
+async function istSend(kind,date,shift=null,slot=null){const image=await istRender(kind,date,shift);if(!image)return {skipped:true};return await istCall({action:'send',kind,date,slot,image});}
+window.istReady=()=>mm72Ready&&!mm72MustChange&&currentUserRole==='admin'&&!$('app').classList.contains('hidden');
+window.istSend=istSend;
+for(const [id,kind] of [['istAttendance','attendance'],['istOT','ot']])$(id).onclick=async()=>{if(!mm69CanView('zaloBot'))return;if(!confirm('Gửi ảnh báo cáo vào nhóm Zalo đã cấu hình?'))return;$(id).disabled=true;try{$('istStatus').textContent=JSON.stringify(await istSend(kind,$('istDate').value),null,2);}catch(e){$('istStatus').textContent=e.message;}finally{$(id).disabled=false;}};
+$('istHistory').onclick=async()=>{if(!mm69CanView('zaloBot'))return;try{$('istStatus').textContent=JSON.stringify(await istCall({action:'history'}),null,2);}catch(e){$('istStatus').textContent=e.message;}};
 
 </script></body></html>
