@@ -1060,7 +1060,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <h3>GitHub – Kiểm tra tài nguyên</h3><p class="note">Chỉ ADM · Dữ liệu repository hiện tại; phút Actions theo tài khoản nếu có quyền Billing.</p>
 <button type="button" id="ghUsageRefresh">Kiểm tra / Cập nhật</button>
 <div id="ghUsageStatus" role="status" aria-live="polite" style="margin:10px 0"></div>
-<div id="ghUsageRows" style="display:grid;gap:8px"></div>
+<style>#ghUsageRows .gh-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#ghUsageRows .gh-metric{border:1px solid #cbd5e1;border-left:5px solid #1683b5;border-radius:12px;padding:12px;background:var(--card,#fff);min-width:0}#ghUsageRows .gh-metric small{display:block;color:#64748b;margin-bottom:8px}#ghUsageRows .gh-metric strong{font-size:20px;color:inherit;overflow-wrap:anywhere}#ghUsageRows .gh-table{width:100%;border-collapse:collapse;font-size:13px}#ghUsageRows .gh-table th{background:#174c70;color:white;padding:10px}#ghUsageRows .gh-table td{padding:9px;border:1px solid #cbd5e1;white-space:normal;overflow-wrap:anywhere}@media(max-width:600px){#ghUsageRows .gh-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#ghUsageRows .gh-metric{padding:9px}#ghUsageRows .gh-metric strong{font-size:16px}}</style><div id="ghUsageRows"></div>
 <p class="note">Hạn mức và cảnh báo 80% / 90% chỉ áp dụng khi xác định được hạn mức thực tế. Không suy đoán số liệu.</p>
 <a href="https://github.com/settings/billing" target="_blank" rel="noopener noreferrer">Xem Billing GitHub</a> · <a href="https://github.com/tamtungtien95-a11y/manpower-management-system/actions" target="_blank" rel="noopener noreferrer">GitHub Actions</a>
 </div>
@@ -4096,8 +4096,18 @@ $('ghUsageRefresh').onclick=async()=>{
  if(!mm69CanView('zaloBot'))return;
  const fmt=(n,unit,div=1)=>typeof n==='number'&&Number.isFinite(n)?(n/div).toLocaleString('vi-VN',{maximumFractionDigits:2})+' '+unit:'Chưa có dữ liệu / quyền đọc';
  const date=v=>v?new Date(v).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có dữ liệu';
- const entries=[['Dung lượng Repository',fmt(d.repo_kb,'MB',1024)],['Actions Artifacts',fmt(d.artifact_bytes,'MB',1048576)+(d.artifact_count==null?'':' · '+d.artifact_count+' gói')],['Phút Actions tháng này (tài khoản)',fmt(d.minutes,'phút')],['Phút Actions còn lại','Chưa xác định hạn mức tài khoản'],['Dung lượng GitHub Pages','API chưa cung cấp dung lượng thực tế'],['Triển khai website',d.deploy?(d.deploy.conclusion==='success'?'Thành công':d.deploy.conclusion==='failure'?'Thất bại':d.deploy.conclusion||d.deploy.status)+' · '+date(d.deploy.updated_at):'Chưa có dữ liệu'],['Cập nhật repository',date(d.updated_at)]];
- for(const [label,value] of entries){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-bottom:1px solid #e2e8f0;padding:7px 0';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;row.append(a,b);rows.append(row);}
+ const entries=[
+ ['Repository',fmt(d.repo_kb,'MB',1024),'Dung lượng repository theo GitHub API'],
+ ['Actions Artifacts',fmt(d.artifact_bytes,'MB',1048576),'Tổng dung lượng gói còn hiệu lực của repository'],
+ ['Số gói Artifacts',fmt(d.artifact_count,'gói'),'Số gói chưa hết hạn'],
+ ['Actions tháng này',fmt(d.minutes,'phút'),'Phút theo tài khoản; cần quyền Billing'],
+ ['Actions còn lại','Chưa xác định','Chưa có hạn mức thực tế'],
+ ['GitHub Pages','Chưa có dữ liệu','API chưa cung cấp dung lượng thực tế'],
+ ['Deploy website',d.deploy?(d.deploy.conclusion==='success'?'Thành công':d.deploy.conclusion==='failure'?'Thất bại':d.deploy.conclusion||d.deploy.status):'Chưa có dữ liệu',date(d.deploy?.updated_at)],
+ ['Cập nhật repository',date(d.updated_at),'Thời điểm push gần nhất']];
+ const cards=document.createElement('div');cards.className='gh-cards';
+ for(const [label,value] of entries){const card=document.createElement('div');card.className='gh-metric';const a=document.createElement('small'),b=document.createElement('strong');a.textContent=label;b.textContent=value;card.append(a,b);cards.append(card);}
+ const wrap=document.createElement('div');wrap.style.overflowX='auto';const table=document.createElement('table');table.className='gh-table';const head=table.createTHead().insertRow();for(const label of ['Nhóm tài nguyên','Đã sử dụng','Ghi chú']){const th=document.createElement('th');th.textContent=label;head.append(th);}const body=table.createTBody();for(const entry of entries){const tr=body.insertRow();for(const value of entry)tr.insertCell().textContent=value;}wrap.append(table);rows.append(cards,wrap);
  status.textContent='Đã kiểm tra lúc '+date(d.checked_at)+(d.public_repo===true?' · Repository công khai':'');
  }catch(e){status.textContent='Lỗi kiểm tra: '+e.message;}finally{btn.disabled=false;}
 };
