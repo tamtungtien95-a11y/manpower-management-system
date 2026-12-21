@@ -1056,6 +1056,14 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
    <tbody id="accountListBody"><tr><td colspan="4">Đang tải danh sách...</td></tr></tbody>
  </table></div>
  <p class="note">ID dùng đăng nhập trực tiếp, không cần Gmail. Thay đổi quyền không làm mất dữ liệu nhân viên hoặc mật khẩu hiện tại.</p>
+<div id="ghUsagePanel" hidden style="margin-top:18px;border:1px solid #cbd5e1;border-radius:12px;padding:14px">
+<h3>GitHub – Kiểm tra tài nguyên</h3><p class="note">Chỉ ADM · Dữ liệu repository hiện tại; phút Actions theo tài khoản nếu có quyền Billing.</p>
+<button type="button" id="ghUsageRefresh">Kiểm tra / Cập nhật</button>
+<div id="ghUsageStatus" role="status" aria-live="polite" style="margin:10px 0"></div>
+<div id="ghUsageRows" style="display:grid;gap:8px"></div>
+<p class="note">Hạn mức và cảnh báo 80% / 90% chỉ áp dụng khi xác định được hạn mức thực tế. Không suy đoán số liệu.</p>
+<a href="https://github.com/settings/billing" target="_blank" rel="noopener noreferrer">Xem Billing GitHub</a> · <a href="https://github.com/tamtungtien95-a11y/manpower-management-system/actions" target="_blank" rel="noopener noreferrer">GitHub Actions</a>
+</div>
 </section>
 <section id="mm69NoAccess" class="panel hidden">Tài khoản chưa được cấp quyền truy cập tab nào. Vui lòng liên hệ ADM.</section>
 <section id="dashboard" class="view active">
@@ -2045,6 +2053,7 @@ function mm69ApplyReadOnly(){
    else if(!readonly&&el.dataset.mm69Locked==='1'){el.disabled=false;delete el.dataset.mm69Locked}
   });
  });
+ const gh=$('ghUsagePanel');if(gh){gh.hidden=!mm69CanView('zaloBot');if(gh.hidden){$('ghUsageRows').replaceChildren();$('ghUsageStatus').textContent='';}}
  const editor=$('accountEditor');
  if(editor)editor.hidden=!mm69CanEdit('accounts');
  const notice=$('mm71AccountNotice');
@@ -4076,4 +4085,20 @@ for(const [i,k] of istKeys.entries()){const l=document.createElement('label');l.
 async function istLoadConfig(){if(!mm69CanView('zaloBot'))return;const c=await istCall({action:'config'});$('istGroup').value=c.group_id||'';$('istMsg').value=c.attendance_text;$('istOtMsg').value=c.ot_text;for(const k of istKeys)$('ist_'+k).value=c[k];$('istSave').disabled=false;}
 $('istLoad').onclick=()=>istLoadConfig().catch(e=>$('istStatus').textContent=e.message);
 $('istSave').onclick=async()=>{if(!mm69CanView('zaloBot'))return;const btn=$('istSave'),msg=$('istSaveStatus');btn.disabled=true;btn.textContent='Đang lưu...';msg.style.color='inherit';msg.textContent='Đang lưu cấu hình...';try{const c={attendance_text:$('istMsg').value,ot_text:$('istOtMsg').value};for(const k of istKeys){const v=$('ist_'+k).value.trim();if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v))throw Error('Giờ gửi phải theo định dạng HH:MM (24h)');c[k]=v;}const r=await istCall({action:'save_config',config:c});if(!r.ok)throw Error('Không lưu được');msg.style.color='#15803d';msg.textContent='✓ Đã lưu cấu hình thành công!';$('istStatus').textContent='Đã lưu cấu hình giờ gửi.';}catch(e){msg.style.color='#dc2626';msg.textContent='Không lưu được: '+e.message;$('istStatus').textContent=e.message;}finally{btn.disabled=false;btn.textContent='Lưu cấu hình';}};
+
+$('ghUsageRefresh').onclick=async()=>{
+ if(!mm69CanView('zaloBot'))return;
+ const btn=$('ghUsageRefresh'),status=$('ghUsageStatus'),rows=$('ghUsageRows');
+ btn.disabled=true;status.textContent='Đang kiểm tra GitHub...';rows.replaceChildren();
+ try{
+ const {data:d,error}=await client.functions.invoke('ist-github-usage',{body:{}});
+ if(error||!d||d.error)throw Error(d?.error||error?.message||'Không có dữ liệu');
+ if(!mm69CanView('zaloBot'))return;
+ const fmt=(n,unit,div=1)=>typeof n==='number'&&Number.isFinite(n)?(n/div).toLocaleString('vi-VN',{maximumFractionDigits:2})+' '+unit:'Chưa có dữ liệu / quyền đọc';
+ const date=v=>v?new Date(v).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có dữ liệu';
+ const entries=[['Dung lượng Repository',fmt(d.repo_kb,'MB',1024)],['Actions Artifacts',fmt(d.artifact_bytes,'MB',1048576)+(d.artifact_count==null?'':' · '+d.artifact_count+' gói')],['Phút Actions tháng này (tài khoản)',fmt(d.minutes,'phút')],['Phút Actions còn lại','Chưa xác định hạn mức tài khoản'],['Dung lượng GitHub Pages','API chưa cung cấp dung lượng thực tế'],['Triển khai website',d.deploy?(d.deploy.conclusion==='success'?'Thành công':d.deploy.conclusion==='failure'?'Thất bại':d.deploy.conclusion||d.deploy.status)+' · '+date(d.deploy.updated_at):'Chưa có dữ liệu'],['Cập nhật repository',date(d.updated_at)]];
+ for(const [label,value] of entries){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-bottom:1px solid #e2e8f0;padding:7px 0';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;row.append(a,b);rows.append(row);}
+ status.textContent='Đã kiểm tra lúc '+date(d.checked_at)+(d.public_repo===true?' · Repository công khai':'');
+ }catch(e){status.textContent='Lỗi kiểm tra: '+e.message;}finally{btn.disabled=false;}
+};
 </script></body></html>
