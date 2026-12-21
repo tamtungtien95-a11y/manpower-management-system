@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ist-report
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'mention' && 'ist-mention' || 'ist-report' }}
   cancel-in-progress: false
 jobs:
   report:
@@ -30,7 +30,15 @@ jobs:
           IST_ADM_PASSWORD: ${{ secrets.IST_ADM_PASSWORD }}
         run: |
           test -n "$IST_ADM_LOGIN" && test -n "$IST_ADM_PASSWORD" || { echo "Missing IST credentials"; exit 1; }
-      - run: pip install playwright==1.51.0 && python -m playwright install --with-deps chromium
+      - uses: actions/cache@v4
+        id: browser-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.51.0-ubuntu-24.04-chromium
+      - run: pip install playwright==1.51.0
+      - if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: python -m playwright install chromium
+      - run: python -m playwright install-deps chromium
       - run: python automation/report.py
         env:
           IST_WEB_URL: https://tamtungtien95-a11y.github.io/manpower-management-system/
