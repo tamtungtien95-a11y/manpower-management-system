@@ -1,6 +1,12 @@
 name: IST Report
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Test or scheduled delivery'
+        type: choice
+        options: [test, send]
+        default: test
   schedule:
     - cron: '*/5 * * * *'
 permissions:
@@ -30,4 +36,4 @@ jobs:
           IST_WEB_URL: https://tamtungtien95-a11y.github.io/manpower-management-system/
           IST_ADM_LOGIN: ${{ secrets.IST_ADM_LOGIN }}
           IST_ADM_PASSWORD: ${{ secrets.IST_ADM_PASSWORD }}
-          IST_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+          IST_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'send' }}
