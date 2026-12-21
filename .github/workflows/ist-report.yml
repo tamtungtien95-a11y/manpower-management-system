@@ -1,5 +1,6 @@
 name: IST Report
 on:
+  workflow_dispatch:
   schedule:
     - cron: '30 2 * * *'
     - cron: '30 14 * * *'
@@ -12,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   report:
-    if: vars.IST_ENABLED == 'true'
+    if: vars.IST_ENABLED != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -20,8 +21,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check credentials
+        env:
+          IST_ADM_LOGIN: ${{ secrets.IST_ADM_LOGIN }}
+          IST_ADM_PASSWORD: ${{ secrets.IST_ADM_PASSWORD }}
+        run: |
+          test -n "$IST_ADM_LOGIN" && test -n "$IST_ADM_PASSWORD" || { echo "Missing IST credentials"; exit 1; }
       - run: pip install playwright==1.51.0 && python -m playwright install --with-deps chromium
-      - run: python automation/report.py
+      - if: github.event_name == 'schedule'
+        run: python automation/report.py
         env:
           IST_WEB_URL: https://tamtungtien95-a11y.github.io/manpower-management-system/
           IST_ADM_LOGIN: ${{ secrets.IST_ADM_LOGIN }}
