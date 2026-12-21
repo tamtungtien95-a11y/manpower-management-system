@@ -965,7 +965,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 
 
 
-</head>
+<style>#attendance .att-fast-actions{display:flex;gap:6px;width:100%}#attendance .att-fast-actions button{flex:1;min-height:38px;white-space:nowrap;padding:6px}#attendance .att-fast-work{background:#15803d;color:white}#attendance .att-fast-leave{background:#b91c1c;color:white}#attendance .att-fast-reason{width:100%;margin-top:6px}#attendance .att-fast-reason[hidden]{display:none!important}#attendance .att-fast-result{font-weight:700}#attendance .att-fast-ok{color:#15803d}#attendance .att-fast-other{color:#b91c1c}@media(max-width:760px){#attendance #attendanceBody td:nth-child(6){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px}#attendance #attendanceBody td:nth-child(5),#attendance #attendanceDoneBody td:nth-child(5){font-weight:700}}</style></head>
 <body>
 <header><div><h1>HỆ THỐNG QUẢN LÝ NHÂN LỰC</h1><p>Quản lý nhân viên theo nhóm Kitting / Shipment / Shift LD / Item</p></div><div id="userArea"></div></header>
 
@@ -2510,12 +2510,32 @@ function updateAttendanceHeaderSelectAll(){
   doneHeader.indeterminate=doneChecked>0&&doneChecked<doneBoxes.length;
  }
 }
+const quickAttendanceBusy=new Set();
 function attendanceRowHtml(e,i,current,date,showConfirm=true){
  const saved=attendanceRecords.find(x=>x.date===date&&String(x.employee_id)===String(e.id));
- const markLabel=saved?(saved.status===current?'<span class="attendance-saved-label">✓ Đã lưu</span>':'<span class="attendance-unsaved-label">Chưa lưu thay đổi</span>'):(current?'<span class="attendance-unsaved-label">Chưa lưu</span>':'');
  const checked=selectedAttendanceEmployees.has(String(e.id))?'checked':'';
- const cancelButton=current?`<button type="button" class="cancel-one-attendance" data-employee-id="${e.id}" style="padding:5px 10px">Hủy</button>`:'';
- return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${e.id}" ${checked} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select class="status-select attendance-status" data-employee-id="${e.id}"><option value="">-- Chọn trạng thái --</option>${ATTENDANCE_STATUSES.map(s=>`<option value="${safe(s)}" ${current===s?'selected':''}>${safe(s)}</option>`).join('')}</select>${markLabel}${showConfirm?`<button type="button" class="save-one-attendance" data-employee-id="${e.id}" ${current?'':'disabled'}>Xác nhận</button>`:''}</td><td>${cancelButton}</td></tr>`;
+ const id=safe(e.id), disabled=(!mm69CanEdit('attendance')||quickAttendanceBusy.size)?'disabled':'';
+ const options=ATTENDANCE_STATUSES.filter(x=>x!=='Đi Làm').map(x=>`<option value="${safe(x)}">${safe(x)}</option>`).join('');
+ const controls=showConfirm?`<div class="att-fast-actions"><button type="button" class="att-fast-work" data-employee-id="${id}" ${disabled}>Đi làm</button><button type="button" class="att-fast-leave" data-employee-id="${id}" ${disabled}>Nghỉ ▾</button></div><select class="att-fast-reason" data-employee-id="${id}" hidden ${disabled}><option value="">Chọn lý do nghỉ</option>${options}</select>${current?`<span class="attendance-unsaved-label">Chờ lưu hàng loạt: ${safe(current)}</span>`:''}`:`<span class="att-fast-result ${current==='Đi Làm'?'att-fast-ok':'att-fast-other'}">${safe(current)}</span>`;
+ return `<tr><td><input type="checkbox" class="attendance-select" data-employee-id="${id}" ${checked} ${disabled} style="width:auto"></td><td>${i+1}</td><td>${safe(e.employee_code)}</td><td>${safe(e.full_name)}</td><td>${teamTag(e.team)}</td><td><select hidden style="display:none!important" class="attendance-status" data-employee-id="${id}"><option value=""></option>${ATTENDANCE_STATUSES.map(x=>`<option value="${safe(x)}" ${current===x?'selected':''}>${safe(x)}</option>`).join('')}</select>${controls}</td><td>${!showConfirm?`<button type="button" class="cancel-one-attendance" data-employee-id="${id}" ${disabled}>Hủy</button>`:''}</td></tr>`;
+}
+async function quickAttendanceSave(id,status){
+ if(!mm69RequireEdit('attendance')||quickAttendanceBusy.size||!ATTENDANCE_STATUSES.includes(status))return;
+ const date=$('attendanceDate').value,shift=attendanceShift;
+ if(!date||!employees.some(e=>String(e.id)===id))return;
+ syncVisibleAttendanceDraft();
+ quickAttendanceBusy.add(id);
+ const locks=[...document.querySelectorAll('#attendance button,#attendance input,#attendance select')].filter(el=>!el.disabled);
+ locks.forEach(el=>el.disabled=true);
+ try{
+ const {data,error}=await client.from('employee_attendance').upsert({employee_id:id,attendance_date:date,status,shift},{onConflict:'employee_id,attendance_date'}).select('employee_id,attendance_date,status,shift').single();
+ if(error||!data||data.status!==status)throw Error(error?.message||'Chưa xác nhận được dữ liệu');
+ if(!await loadAll())throw Error('Đã lưu nhưng chưa tải lại được dữ liệu; hãy làm mới trang.');
+ selectedAttendanceEmployees.delete(id);
+ $('attendanceQuickMessage').textContent='Đã lưu điểm danh: '+status;
+ $('attendanceQuickMessage').classList.remove('hidden');
+ }catch(e){alert('Điểm danh: '+e.message);}
+ finally{quickAttendanceBusy.delete(id);locks.forEach(el=>el.disabled=false);renderAttendance(false);mm69ApplyReadOnly();}
 }
 function renderAttendance(syncDraft=true){
  updateAttendanceShiftButtons();
@@ -2619,6 +2639,7 @@ function handleAttendanceTableChange(ev){if(!mm69CanEdit('attendance'))return;
   updateAttendanceHeaderSelectAll();
   return;
  }
+ const reason=ev.target.closest('.att-fast-reason');if(reason){if(reason.value)quickAttendanceSave(String(reason.dataset.employeeId),reason.value);return;}
  const select=ev.target.closest('.attendance-status');
  if(!select)return;
  const employeeId=String(select.dataset.employeeId);
@@ -2660,6 +2681,8 @@ async function saveOneAttendanceEmployee(employeeId,button){if(!mm69RequireEdit(
    updateAttendanceHeaderSelectAll();
    return;
   }
+  const work=ev.target.closest('.att-fast-work');if(work){await quickAttendanceSave(String(work.dataset.employeeId),'Đi Làm');return;}
+  const leave=ev.target.closest('.att-fast-leave');if(leave){const reason=leave.closest('td').querySelector('.att-fast-reason');reason.hidden=!reason.hidden;if(!reason.hidden)reason.focus();return;}
   const saveButton=ev.target.closest('.save-one-attendance');
   if(saveButton){
    saveOneAttendanceEmployee(String(saveButton.dataset.employeeId),saveButton);
