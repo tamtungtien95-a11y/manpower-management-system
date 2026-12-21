@@ -5,7 +5,7 @@ on:
       mode:
         description: 'Test or scheduled delivery'
         type: choice
-        options: [test, send]
+        options: [test, send, mention]
         default: test
   schedule:
     - cron: '*/5 * * * *'
@@ -36,4 +36,6 @@ jobs:
           IST_WEB_URL: https://tamtungtien95-a11y.github.io/manpower-management-system/
           IST_ADM_LOGIN: ${{ secrets.IST_ADM_LOGIN }}
           IST_ADM_PASSWORD: ${{ secrets.IST_ADM_PASSWORD }}
-          IST_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'send' }}
+          IST_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'test' }}
+
+          IST_MENTION: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'mention' }}
