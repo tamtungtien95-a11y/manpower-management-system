@@ -4,12 +4,8 @@ from playwright.async_api import async_playwright
 from zoneinfo import ZoneInfo
 async def main():
     dry=os.environ.get('IST_DRY_RUN')=='true'
-    slot=os.environ.get('IST_SLOT') or '0930'; kind,shift={'0930':('attendance','day'),'2130':('attendance','night'),'1700':('ot','day'),'0500':('ot','night')}[slot]
-    now=datetime.datetime.now(ZoneInfo('Asia/Ho_Chi_Minh'))
-    date=now.date()-datetime.timedelta(days=slot=='0500')
-    # Avoid sending stale reports if GitHub queues a job for more than 90 minutes.
-    target=now.replace(hour=int(slot[:2]),minute=int(slot[2:]),second=0,microsecond=0)
-    if not dry and not 0 <= (now-target).total_seconds() <= 5400: print('Outside delivery window');return
+    tz=ZoneInfo('Asia/Ho_Chi_Minh')
+    date=datetime.datetime.now(tz).date()
     async with async_playwright() as p:
         browser=await p.chromium.launch()
         page=await browser.new_page(timezone_id='Asia/Ho_Chi_Minh')
@@ -27,8 +23,17 @@ async def main():
                 print(report_kind + ' image generated; not sent')
             await browser.close()
             return
-        result=await page.evaluate('async a => window.istSend(...a)',[kind,date.isoformat(),shift,slot])
-        if not (result.get('ok') or result.get('skipped')): raise RuntimeError('Report not confirmed')
-        print('Skipped' if result.get('skipped') else 'Sent')
+        config=await page.evaluate('window.istGetConfig()')
+        if not config.get('automatic'): print('Automatic disabled');return
+        now=datetime.datetime.now(tz)
+        for slot,kind,shift,key in [('0930','attendance','day','day_attendance'),('1700','ot','day','day_ot'),('2130','attendance','night','night_attendance'),('0500','ot','night','night_ot')]:
+            h,m=map(int,config[key].split(':'))
+            target=now.replace(hour=h,minute=m,second=0,microsecond=0)
+            if target>now: target-=datetime.timedelta(days=1)
+            if not 0 <= (now-target).total_seconds() <= 5400: continue
+            date=target.date()-datetime.timedelta(days=shift=='night' and h<8)
+            result=await page.evaluate('async a => window.istSend(...a)',[kind,date.isoformat(),shift,slot])
+            if not (result.get('ok') or result.get('skipped')): raise RuntimeError('Report not confirmed')
+            print(slot, 'Skipped' if result.get('skipped') else 'Sent')
         await browser.close()
 asyncio.run(main())
