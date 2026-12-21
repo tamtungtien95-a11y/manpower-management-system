@@ -963,6 +963,13 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  .mm69-account-table td:nth-child(2),.mm69-account-table td:nth-child(4){grid-column:1/-1}
  .mm69-account-actions button{flex:1}
 }
+
+#mbo #mboTitle{text-align:center!important;margin:0 0 16px;font-size:19px}
+#mbo .mbo-filterbar{display:grid;grid-template-columns:minmax(110px,1fr) minmax(145px,1.3fr) minmax(180px,2fr) auto auto;align-items:end;gap:10px;margin:0 0 14px}
+#mbo .mbo-filterbar label{display:flex;flex-direction:column;gap:4px;margin:0;min-width:0}
+#mbo .mbo-filterbar input,#mbo .mbo-filterbar select,#mbo .mbo-filterbar button{height:40px;min-height:40px;width:100%;max-width:none!important;margin:0;box-sizing:border-box}
+#mbo .mbo-filterbar button{white-space:nowrap;padding:0 16px}
+@media(max-width:700px){#mbo .mbo-filterbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#mbo .mbo-filterbar label:nth-child(3){grid-column:1/-1}#mbo #mboTitle{text-align:center!important;font-size:16px;margin-bottom:12px}}
 </style>
 <!-- V50: mobile-only OT report cards; desktop layout unchanged -->
 
@@ -1260,13 +1267,12 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 </section>
 <section id="mbo" class="view">
  <div class="panel">
-  <div class="toolbar" style="align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-   <div><h3 id="mboTitle" style="margin:0 0 5px;text-align:center">ĐÁNH GIÁ MBO MM CA C NĂM 2026</h3></div>
-   <div class="actions"><label style="margin:0">Năm đánh giá <select id="mboYear" style="min-width:105px"></select></label><button type="button" class="gray" id="mboRefresh">Làm mới</button></div>
-  </div>
-  <div class="toolbar" style="margin:12px 0;justify-content:flex-end;gap:8px;flex-wrap:wrap">
-   <label style="margin:0">Nhóm <select id="mboTeamFilter" style="min-width:145px"><option value="">Tất cả nhóm</option></select></label>
-   <input id="mboSearch" placeholder="Tìm ID hoặc họ tên" style="max-width:280px">
+  <h3 id="mboTitle">ĐÁNH GIÁ MBO MM CA C NĂM 2026</h3>
+  <div class="mbo-filterbar">
+   <label>Năm đánh giá<select id="mboYear"></select></label>
+   <label>Nhóm<select id="mboTeamFilter"><option value="">Tất cả nhóm</option></select></label>
+   <label>Tìm nhân viên<input id="mboSearch" placeholder="Tìm ID hoặc họ tên"></label>
+   <button type="button" class="gray" id="mboRefresh">Làm mới</button>
    <button type="button" id="mboExport" class="primary">Tải Excel</button>
   </div>
   <div class="mbo-legend" aria-label="Chú thích xếp loại"><span style="background:#bbf7d0">A+</span><span style="background:#bfdbfe">A</span><span style="background:#fef08a">B+</span><span style="background:#fed7aa">B</span><span style="background:#fecaca">C</span><span style="background:#f1f5f9">Chưa đánh giá</span></div><div class="scroll" id="mboTableScroll"><table id="mboTable" style="min-width:1050px;width:100%"><thead><tr><th>STT</th><th>ID</th><th>Họ Tên</th><th>Nhóm</th><th>Ca</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>T8</th><th>T9</th><th>T10</th><th>T11</th><th>T12</th></tr></thead><tbody id="mboBody"><tr><td colspan="17">Đang tải...</td></tr></tbody></table></div>
