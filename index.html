@@ -3917,7 +3917,7 @@ function renderMbo(){
  if(!mm69CanView('mbo')){if($('mboBody'))$('mboBody').innerHTML='<tr><td colspan="17">Không có quyền xem dữ liệu MBO.</td></tr>';return}
  const q=($('mboSearch').value||'').trim().toLocaleLowerCase('vi');
  const teamFilter=$('mboTeamFilter').value||'';
- const eligible=(allEmployees||[]).filter(e=>String(e.classification||'').trim().toLocaleLowerCase('vi')==='chính thức'&&String(e.shift||'').trim().toUpperCase()==='C'&&String(e.position||'').trim().toLocaleLowerCase('vi')==='op');
+ const eligible=(allEmployees||[]).filter(e=>e.is_active!==false&&!e.is_archived&&String(e.classification||'').trim().toLocaleLowerCase('vi')==='chính thức'&&String(e.shift||'').trim().toUpperCase()==='C'&&String(e.position||'').trim().toLocaleLowerCase('vi')==='op');
  const teams=[...new Set(eligible.map(e=>String(e.team||'').trim()).filter(Boolean))];
  const teamOrder=MM_TEAM_ORDER;
  teams.sort((a,b)=>{const rank=v=>{const i=teamOrder.findIndex(t=>t.toLocaleLowerCase('vi')===v.toLocaleLowerCase('vi'));return i<0?teamOrder.length:i};return rank(a)-rank(b)||a.localeCompare(b,'vi')});
@@ -3981,7 +3981,7 @@ function activateView(viewName, remember=true){
  if(viewName==='overtime'){
   refreshOvertimeData().then(ok=>{if(ok){renderOvertime();renderOtHistory()}});
  }
- if(viewName==='mbo'){loadMboGrades().then(renderMbo);}
+ if(viewName==='mbo'){loadAll().then(()=>loadMboGrades()).then(ok=>{if(ok)renderMbo()});}
  if(viewName==='zaloBot'){$('istDate').value=mmGetBusinessDate();$('istStatus').textContent='';}
  if(viewName==='accounts'){mm69ResetForm();$('roleAdminMsg').classList.add('hidden');loadAccountList();}
  if(remember)localStorage.setItem('mmManpowerActiveTab',viewName);
