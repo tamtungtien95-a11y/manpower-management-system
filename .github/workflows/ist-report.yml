@@ -28,10 +28,10 @@ jobs:
         run: |
           test -n "$IST_ADM_LOGIN" && test -n "$IST_ADM_PASSWORD" || { echo "Missing IST credentials"; exit 1; }
       - run: pip install playwright==1.51.0 && python -m playwright install --with-deps chromium
-      - if: github.event_name == 'schedule'
-        run: python automation/report.py
+      - run: python automation/report.py
         env:
           IST_WEB_URL: https://tamtungtien95-a11y.github.io/manpower-management-system/
           IST_ADM_LOGIN: ${{ secrets.IST_ADM_LOGIN }}
           IST_ADM_PASSWORD: ${{ secrets.IST_ADM_PASSWORD }}
+          IST_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
           IST_SLOT: ${{ fromJSON('{"30 2 * * *":"0930","30 14 * * *":"2130","0 10 * * *":"1700","0 22 * * *":"0500"}')[github.event.schedule] }}
