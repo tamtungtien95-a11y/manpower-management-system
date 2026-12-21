@@ -970,7 +970,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 #mbo .mbo-filterbar input,#mbo .mbo-filterbar select,#mbo .mbo-filterbar button{height:40px;min-height:40px;width:100%;max-width:none!important;margin:0;box-sizing:border-box}
 #mbo .mbo-filterbar button{white-space:nowrap;padding:0 16px}
 @media(max-width:700px){#mbo .mbo-filterbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#mbo .mbo-filterbar label:nth-child(3){grid-column:1/-1}#mbo #mboTitle{text-align:center!important;font-size:16px;margin-bottom:12px}}
-</style>
+#mbo .mbo-grade-filter{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:8px 0}#mbo .mbo-grade-filter label{display:flex;flex-direction:column;gap:4px;margin:0}#mbo .mbo-grade-filter select,#mbo .mbo-grade-filter button{min-height:38px;margin:0}#mbo #mboFilterCount{align-self:center}@media(max-width:700px){#mbo .mbo-grade-filter label{flex:1;min-width:110px}#mbo .mbo-grade-filter select{width:100%}}</style>
 <!-- V50: mobile-only OT report cards; desktop layout unchanged -->
 
 
@@ -1275,7 +1275,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
    <button type="button" class="gray" id="mboRefresh">Làm mới</button>
    <button type="button" id="mboExport" class="primary">Tải Excel</button>
   </div>
-  <div class="mbo-legend" aria-label="Chú thích xếp loại"><span style="background:#bbf7d0">A+</span><span style="background:#bfdbfe">A</span><span style="background:#fef08a">B+</span><span style="background:#fed7aa">B</span><span style="background:#fecaca">C</span><span style="background:#f1f5f9">Chưa đánh giá</span></div><div class="scroll" id="mboTableScroll"><table id="mboTable" style="min-width:1050px;width:100%"><thead><tr><th>STT</th><th>ID</th><th>Họ Tên</th><th>Nhóm</th><th>Ca</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>T8</th><th>T9</th><th>T10</th><th>T11</th><th>T12</th></tr></thead><tbody id="mboBody"><tr><td colspan="17">Đang tải...</td></tr></tbody></table></div>
+  <div class="mbo-grade-filter"><label>Tháng lọc <select id="mboFilterMonth"><option value="">Cả năm</option><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option><option value="8">T8</option><option value="9">T9</option><option value="10">T10</option><option value="11">T11</option><option value="12">T12</option></select></label><label>Xếp loại <select id="mboFilterGrade"><option value="">Tất cả</option><option value="rated">Đã đánh giá</option><option value="empty">Chưa đánh giá</option><option value="A+">A+</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C">C</option></select></label><button type="button" class="gray" id="mboClearGradeFilter">Bỏ lọc</button><span id="mboFilterCount" class="note"></span></div><div class="mbo-legend" aria-label="Chú thích xếp loại"><span style="background:#bbf7d0">A+</span><span style="background:#bfdbfe">A</span><span style="background:#fef08a">B+</span><span style="background:#fed7aa">B</span><span style="background:#fecaca">C</span><span style="background:#f1f5f9">Chưa đánh giá</span></div><div class="scroll" id="mboTableScroll"><table id="mboTable" style="min-width:1050px;width:100%"><thead><tr><th>STT</th><th>ID</th><th>Họ Tên</th><th>Nhóm</th><th>Ca</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>T8</th><th>T9</th><th>T10</th><th>T11</th><th>T12</th></tr></thead><tbody id="mboBody"><tr><td colspan="17">Đang tải...</td></tr></tbody></table></div>
   <p class="note" style="margin-top:10px">Xếp loại MBO: A+ (Xuất sắc), A, B+, B, C. Chọn xếp loại tại từng tháng để lưu tự động.</p>
  </div>
 </section>
@@ -3933,9 +3933,11 @@ function renderMbo(){
  mboRows=eligible
   .filter(e=>!tf.value||String(e.team||'').trim()===tf.value)
   .filter(e=>[e.employee_code,e.full_name].join(' ').toLocaleLowerCase('vi').includes(q))
+  .filter(e=>{const g=$('mboFilterGrade').value,m=Number($('mboFilterMonth').value);if(!g)return true;const vals=(m?[m]:Array.from({length:12},(_,i)=>i+1)).map(n=>mboGrades.get(mboKey(e.id,n))||'');return g==='rated'?vals.some(Boolean):g==='empty'?vals.every(v=>!v):vals.includes(g)})
   .sort(mmCompareEmployees);
+ $('mboFilterCount').textContent=mboRows.length+' nhân viên';
  $('mboTitle').textContent=`ĐÁNH GIÁ MBO MM CA C NĂM ${mboYear()}`;
- $('mboBody').innerHTML=mboRows.map((e,i)=>`<tr><td>${i+1}</td><td>${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${teamTag(e.team||'')}</td><td><b>${safe(e.shift||'C')}</b></td>${Array.from({length:12},(_,idx)=>{const m=idx+1,key=mboKey(e.id,m),v=mboGrades.get(key)||'';return `<td><select aria-label="${safe(e.full_name)} tháng ${m}" data-mbo-employee="${safe(e.id)}" data-mbo-month="${m}" data-grade="${safe(v)}" ${mm69CanEdit('mbo')?'':'disabled'}><option value=""></option>${MBO_GRADES.map(g=>`<option value="${g.value}" ${v===g.value?'selected':''}>${g.value}</option>`).join('')}</select><small id="mboStatus_${safe(e.id)}_${m}" class="note"></small></td>`}).join('')}</tr>`).join('')||'<tr><td colspan="17">Không có nhân viên Chính thức, Ca C, chức danh OP.</td></tr>';
+ $('mboBody').innerHTML=mboRows.map((e,i)=>`<tr><td>${i+1}</td><td>${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${teamTag(e.team||'')}</td><td><b>${safe(e.shift||'C')}</b></td>${Array.from({length:12},(_,idx)=>{const m=idx+1,key=mboKey(e.id,m),v=mboGrades.get(key)||'';return `<td><select aria-label="${safe(e.full_name)} tháng ${m}" data-mbo-employee="${safe(e.id)}" data-mbo-month="${m}" data-grade="${safe(v)}" ${mm69CanEdit('mbo')?'':'disabled'}><option value=""></option>${MBO_GRADES.map(g=>`<option value="${g.value}" ${v===g.value?'selected':''}>${g.value}</option>`).join('')}</select><small id="mboStatus_${safe(e.id)}_${m}" class="note"></small></td>`}).join('')}</tr>`).join('')||'<tr><td colspan="17">Không có nhân viên phù hợp bộ lọc.</td></tr>';
 }
 async function saveMboGrade(select){
  if(!mm69RequireEdit('mbo')){select.value=mboGrades.get(mboKey(select.dataset.mboEmployee,Number(select.dataset.mboMonth)))||'';return}
@@ -3953,6 +3955,7 @@ $('mboYear').innerHTML=Array.from({length:5},(_,i)=>{const y=new Date().getFullY
 $('mboYear').onchange=async()=>{await loadMboGrades();renderMbo()};
 $('mboSearch').oninput=renderMbo;
 $('mboTeamFilter').onchange=renderMbo;
+$('mboFilterMonth').onchange=renderMbo;$('mboFilterGrade').onchange=renderMbo;$('mboClearGradeFilter').onclick=()=>{$('mboFilterMonth').value='';$('mboFilterGrade').value='';renderMbo()};
 $('mboRefresh').onclick=async()=>{if(!requireMboView())return;await loadAll();await loadMboGrades();renderMbo()};
 $('mboBody').addEventListener('change',e=>{if(e.target.matches('select[data-mbo-employee]')){const el=e.target;el.dataset.grade=el.value;saveMboGrade(el)}});
 async function exportMboExcel(){
