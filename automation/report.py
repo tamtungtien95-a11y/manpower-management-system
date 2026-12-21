@@ -23,6 +23,16 @@ async def main():
                 print(report_kind + ' image generated; not sent')
             await browser.close()
             return
+        if os.environ.get('IST_MENTION')=='true':
+            now=datetime.datetime.now(tz)
+            shift='day' if 8<=now.hour<20 else 'night'
+            date=now.date()-datetime.timedelta(days=now.hour<8)
+            for kind in ('attendance','ot'):
+                result=await page.evaluate('async a => window.istSend(...a)',[kind,date.isoformat(),shift,None])
+                if not result.get('ok'): raise RuntimeError(kind+' mention report not confirmed')
+                print(kind+' mention report sent')
+            await browser.close()
+            return
         config=await page.evaluate('window.istGetConfig()')
         if not config.get('automatic'): print('Automatic disabled');return
         now=datetime.datetime.now(tz)
