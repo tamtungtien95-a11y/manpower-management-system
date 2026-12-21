@@ -3930,7 +3930,7 @@ function mmGetBusinessDate(date=new Date()){
 let mmLastAutoBusinessDate=mmGetBusinessDate();
 function mmApplyAutomaticDate(force=false){
  const next=mmGetBusinessDate();
- if(next===mmLastAutoBusinessDate&&!force)return;
+ if(next===mmLastAutoBusinessDate)return; // Preserve unsaved attendance and OT drafts on focus.
  const previous=mmLastAutoBusinessDate;
  ['summaryDate','attendanceDate','otDate','otExportFromDate','otExportToDate','otFilterDate'].forEach(id=>{
   const el=$(id);
