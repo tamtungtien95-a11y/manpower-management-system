@@ -249,6 +249,18 @@ img, svg, canvas { max-width: 100%; }
 }
 
 
+
+/* MBO annual heatmap */
+#mbo #mboTable{border-collapse:separate;border-spacing:3px;min-width:900px!important}
+#mbo #mboTable th,#mbo #mboTable td{padding:5px 3px}
+#mbo #mboTable td:nth-child(n+6){min-width:48px}
+#mbo #mboTable select{width:100%;min-width:44px;border:1px solid transparent;border-radius:6px;text-align:center;font-weight:700;color:#1f2937;background:#f1f5f9;padding:7px 2px}
+#mbo #mboTable select[data-grade="A+"]{background:#bbf7d0}#mbo #mboTable select[data-grade="A"]{background:#bfdbfe}#mbo #mboTable select[data-grade="B+"]{background:#fef08a}#mbo #mboTable select[data-grade="B"]{background:#fed7aa}#mbo #mboTable select[data-grade="C"]{background:#fecaca}
+#mbo #mboTable select:disabled{opacity:1}
+#mbo #mboTable th:nth-child(3),#mbo #mboTable td:nth-child(3){position:sticky;left:0;z-index:2;background:var(--panel,#fff);box-shadow:2px 0 3px #0001}
+#mbo .mbo-legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#mbo .mbo-legend span{padding:4px 12px;border-radius:5px;color:#1f2937;font-weight:700;font-size:12px}
+@media(max-width:600px){#mbo #mboTable{min-width:820px!important}#mbo #mboTable td:nth-child(3){max-width:130px;white-space:normal}#mbo #mboTable select{min-height:34px;font-size:12px}#mbo #mboTable th,#mbo #mboTable td{font-size:11px}}
+
 #mbo .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #mbo table th,#mbo table td{text-align:center;white-space:nowrap;padding:8px 7px}
 #mbo table th:nth-child(2),#mbo table td:nth-child(2),#mbo table th:nth-child(3),#mbo table td:nth-child(3){text-align:left}
@@ -1257,7 +1269,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
    <input id="mboSearch" placeholder="Tìm ID hoặc họ tên" style="max-width:280px">
    <button type="button" id="mboExport" class="primary">Tải Excel</button>
   </div>
-  <div class="scroll" id="mboTableScroll"><table id="mboTable" style="min-width:1050px;width:100%"><thead><tr><th>STT</th><th>ID</th><th>Họ Tên</th><th>Nhóm</th><th>Ca</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>T8</th><th>T9</th><th>T10</th><th>T11</th><th>T12</th></tr></thead><tbody id="mboBody"><tr><td colspan="17">Đang tải...</td></tr></tbody></table></div>
+  <div class="mbo-legend" aria-label="Chú thích xếp loại"><span style="background:#bbf7d0">A+</span><span style="background:#bfdbfe">A</span><span style="background:#fef08a">B+</span><span style="background:#fed7aa">B</span><span style="background:#fecaca">C</span><span style="background:#f1f5f9">Chưa đánh giá</span></div><div class="scroll" id="mboTableScroll"><table id="mboTable" style="min-width:1050px;width:100%"><thead><tr><th>STT</th><th>ID</th><th>Họ Tên</th><th>Nhóm</th><th>Ca</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>T8</th><th>T9</th><th>T10</th><th>T11</th><th>T12</th></tr></thead><tbody id="mboBody"><tr><td colspan="17">Đang tải...</td></tr></tbody></table></div>
   <p class="note" style="margin-top:10px">Xếp loại MBO: A+ (Xuất sắc), A, B+, B, C. Chọn xếp loại tại từng tháng để lưu tự động.</p>
  </div>
 </section>
@@ -3917,7 +3929,7 @@ function renderMbo(){
   .filter(e=>[e.employee_code,e.full_name].join(' ').toLocaleLowerCase('vi').includes(q))
   .sort(mmCompareEmployees);
  $('mboTitle').textContent=`ĐÁNH GIÁ MBO MM CA C NĂM ${mboYear()}`;
- $('mboBody').innerHTML=mboRows.map((e,i)=>`<tr><td>${i+1}</td><td>${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${teamTag(e.team||'')}</td><td><b>${safe(e.shift||'C')}</b></td>${Array.from({length:12},(_,idx)=>{const m=idx+1,key=mboKey(e.id,m),v=mboGrades.get(key)||'';return `<td><select aria-label="${safe(e.full_name)} tháng ${m}" data-mbo-employee="${safe(e.id)}" data-mbo-month="${m}" ${mm69CanEdit('mbo')?'':'disabled'}><option value=""></option>${MBO_GRADES.map(g=>`<option value="${g.value}" ${v===g.value?'selected':''}>${g.value}</option>`).join('')}</select><small id="mboStatus_${safe(e.id)}_${m}" class="note"></small></td>`}).join('')}</tr>`).join('')||'<tr><td colspan="17">Không có nhân viên Chính thức, Ca C, chức danh OP.</td></tr>';
+ $('mboBody').innerHTML=mboRows.map((e,i)=>`<tr><td>${i+1}</td><td>${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${teamTag(e.team||'')}</td><td><b>${safe(e.shift||'C')}</b></td>${Array.from({length:12},(_,idx)=>{const m=idx+1,key=mboKey(e.id,m),v=mboGrades.get(key)||'';return `<td><select aria-label="${safe(e.full_name)} tháng ${m}" data-mbo-employee="${safe(e.id)}" data-mbo-month="${m}" data-grade="${safe(v)}" ${mm69CanEdit('mbo')?'':'disabled'}><option value=""></option>${MBO_GRADES.map(g=>`<option value="${g.value}" ${v===g.value?'selected':''}>${g.value}</option>`).join('')}</select><small id="mboStatus_${safe(e.id)}_${m}" class="note"></small></td>`}).join('')}</tr>`).join('')||'<tr><td colspan="17">Không có nhân viên Chính thức, Ca C, chức danh OP.</td></tr>';
 }
 async function saveMboGrade(select){
  if(!mm69RequireEdit('mbo')){select.value=mboGrades.get(mboKey(select.dataset.mboEmployee,Number(select.dataset.mboMonth)))||'';return}
@@ -3936,7 +3948,7 @@ $('mboYear').onchange=async()=>{await loadMboGrades();renderMbo()};
 $('mboSearch').oninput=renderMbo;
 $('mboTeamFilter').onchange=renderMbo;
 $('mboRefresh').onclick=async()=>{if(!requireMboView())return;await loadAll();await loadMboGrades();renderMbo()};
-$('mboBody').addEventListener('change',e=>{if(e.target.matches('select[data-mbo-employee]'))saveMboGrade(e.target)});
+$('mboBody').addEventListener('change',e=>{if(e.target.matches('select[data-mbo-employee]')){const el=e.target;el.dataset.grade=el.value;saveMboGrade(el)}});
 async function exportMboExcel(){
  if(!requireMboView())return;
  const year=mboYear(), rows=mboRows.map((e,i)=>({
