@@ -2,10 +2,7 @@ name: IST Report
 on:
   workflow_dispatch:
   schedule:
-    - cron: '30 2 * * *'
-    - cron: '30 14 * * *'
-    - cron: '0 10 * * *'
-    - cron: '0 22 * * *'
+    - cron: '7,22,37,52 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -13,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   report:
-    if: vars.IST_ENABLED != 'false'
+    if: vars.IST_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -34,4 +31,3 @@ jobs:
           IST_ADM_LOGIN: ${{ secrets.IST_ADM_LOGIN }}
           IST_ADM_PASSWORD: ${{ secrets.IST_ADM_PASSWORD }}
           IST_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
-          IST_SLOT: ${{ fromJSON('{"30 2 * * *":"0930","30 14 * * *":"2130","0 10 * * *":"1700","0 22 * * *":"0500"}')[github.event.schedule] }}
