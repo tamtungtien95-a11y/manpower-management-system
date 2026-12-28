@@ -1092,7 +1092,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <div class="cards dashboard-summary-cards">
  <div class="card metric dashboard-click-card" data-dashboard-kind="all" role="button" tabindex="0" title="Bấm để xem toàn bộ nhân viên"><span>Tổng nhân viên</span><strong id="dashTotal">0</strong><small>100% nhân sự hiện có</small></div>
  <div class="card metric dashboard-click-card" data-dashboard-kind="classification" data-dashboard-value="Chính Thức" role="button" tabindex="0" title="Bấm để xem nhân viên chính thức"><span>Chính Thức</span><strong id="dashOfficial">0</strong><small>Nhân viên chính thức</small></div>
- <div class="card metric dashboard-click-card" data-dashboard-kind="classification" data-dashboard-value="Thời Vụ" role="button" tabindex="0" title="Bấm để xem nhân viên thời vụ"><span>Thời Vụ</span><strong id="dashSeasonal">0</strong><small>Nhân viên thời vụ</small></div>
+ <div class="card metric dashboard-click-card" data-dashboard-kind="classification" data-dashboard-value="Thời Vụ" role="button" tabindex="0" title="Bấm để xem nhân viên thời vụ"><span>Thời Vụ</span><strong id="dashSeasonal">0</strong><small>Gồm cả Thời Vụ 1 Ngày và Nội Bộ</small></div>
  <div class="card metric dashboard-click-card" data-dashboard-kind="classification" data-dashboard-value="Sinh Viên" role="button" tabindex="0" title="Bấm để xem nhân viên sinh viên"><span>Sinh Viên</span><strong id="dashStudent">0</strong><small>Nhân viên sinh viên</small></div>
  <div class="card metric dashboard-click-card" data-dashboard-kind="work" role="button" tabindex="0" title="Bấm để xem danh sách nhân viên đi làm"><span>Đi Làm</span><strong id="dashWork">0</strong><small id="dashWorkRate">0% tổng nhân viên</small></div>
  <div class="card metric dashboard-click-card" data-dashboard-kind="leave" role="button" tabindex="0" title="Bấm để xem danh sách nhân viên nghỉ"><span>Nghỉ (tất cả loại)</span><strong id="dashLeave">0</strong><small id="dashLeaveRate">0% tổng nhân viên</small></div>
@@ -1118,7 +1118,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 <div><label>Nhóm</label><select id="empTeam" required><option value="">-- Chọn nhóm --</option></select></div>
 <div><label>Ca làm việc</label><select id="empShift" required><option value="">-- Chọn ca --</option><option value="C">Ca C</option><option value="A">Ca A</option><option value="B">Ca B</option></select></div>
 <div><label>Chức danh</label><select id="empPosition" required><option value="">-- Chọn chức danh --</option><option value="OP">OP</option><option value="Tech">Tech</option><option value="Staff">Staff</option></select></div>
-<div><label>Phân Loại</label><select id="empClassification" required><option value="">-- Chọn phân loại --</option><option>Chính Thức</option><option>Thời Vụ</option><option>Sinh Viên</option></select></div>
+<div><label>Phân Loại</label><select id="empClassification" required><option value="">-- Chọn phân loại --</option><option>Chính Thức</option><option>Thời Vụ</option><option>Thời Vụ 1 Ngày</option><option>Thời Vụ Nội Bộ</option><option>Sinh Viên</option></select></div>
 </div><input type="hidden" id="editId">
 <div class="actions" style="margin-top:12px"><button id="saveEmpBtn">Thêm nhân viên</button><button type="button" class="gray hidden" id="cancelEdit">Hủy</button></div></form>
 <div id="groupManagerPanel" class="panel hidden" style="background:#f8fafc;margin-top:16px">
@@ -1572,7 +1572,7 @@ function renderEmployees(){
     <td><input id="inlineName_${x.id}" value="${safe(x.full_name)}"></td>
     <td><select id="inlinePosition_${x.id}">${['OP','Tech','Staff'].map(v=>`<option value="${v}" ${(x.position||'OP')===v?'selected':''}>${v}</option>`).join('')}</select></td>
     <td><select id="inlineTeam_${x.id}">${teamOpts}</select></td>
-    <td><select id="inlineShift_${x.id}">${['C','A','B'].map(c=>`<option value="${c}" ${(x.shift||'A')===c?'selected':''}>Ca ${c}</option>`).join('')}</select></td><td><input type="tel" id="inlinePhone_${x.id}" value="${safe(x.phone||'')}" placeholder="SĐT"></td><td><select id="inlineClass_${x.id}">${['Chính Thức','Thời Vụ','Sinh Viên'].map(c=>`<option ${x.classification===c?'selected':''}>${c}</option>`).join('')}</select></td>
+    <td><select id="inlineShift_${x.id}">${['C','A','B'].map(c=>`<option value="${c}" ${(x.shift||'A')===c?'selected':''}>Ca ${c}</option>`).join('')}</select></td><td><input type="tel" id="inlinePhone_${x.id}" value="${safe(x.phone||'')}" placeholder="SĐT"></td><td><select id="inlineClass_${x.id}">${['Chính Thức','Thời Vụ','Thời Vụ 1 Ngày','Thời Vụ Nội Bộ','Sinh Viên'].map(c=>`<option ${x.classification===c?'selected':''}>${c}</option>`).join('')}</select></td>
     <td><span class="note">Chưa thay đổi</span></td><td><div class="actions"><button type="button" onclick="saveInlineEmployee('${x.id}')">Cập nhật</button><button type="button" class="gray" onclick="cancelInlineEmployee()">Hủy</button></div></td>
    </tr>`;
   }
@@ -1612,11 +1612,15 @@ function dashboardRows(){
  const reportEmployees=(employees||[]).filter(e=>e.is_active!==false);
  return reportEmployees.map(e=>({...e,attendance:byEmployee.get(String(e.id))||null,status:byEmployee.get(String(e.id))?.status||'Chưa điểm danh'}));
 }
+function matchesEmployeeClassification(actual,category){
+ const value=String(actual||'').trim();
+ return category==='Thời Vụ'?['Thời Vụ','Thời Vụ 1 Ngày','Thời Vụ Nội Bộ'].includes(value):value===category;
+}
 function showDashboardDetails(kind,value,team=''){
  const rows=dashboardRows().filter(e=>{
   if(team&&e.team!==team)return false;
   if(kind==='team'||kind==='all')return true;
-  if(kind==='classification')return (e.classification||'').trim()===value;
+  if(kind==='classification')return matchesEmployeeClassification(e.classification,value);
   if(kind==='leave')return e.status!=='Đi Làm'&&e.status!=='Chưa điểm danh'&&e.status!=='Đổi Về HC'&&ATTENDANCE_STATUSES.includes(e.status);
   return e.status===value;
  }).sort(mmCompareEmployees);
@@ -1652,7 +1656,7 @@ async function exportTeamSummaryExcel(){
  const date=$('summaryDate').value;
  const dateText=date?date.split('-').reverse().join('/') : '';
  const teamOrder=mmSortTeams([...MM_TEAM_ORDER,...TEAMS]);
- const classOrder={'Chính Thức':0,'Thời Vụ':1,'Sinh Viên':2};
+ const classOrder={'Chính Thức':0,'Thời Vụ':1,'Thời Vụ 1 Ngày':2,'Thời Vụ Nội Bộ':3,'Sinh Viên':4};
  const workbook=new MMExcel.Workbook();
  workbook.creator='Hệ thống quản lý nhân lực MM';
  workbook.created=new Date();
@@ -1887,7 +1891,7 @@ function buildWorkforceReportImageData(){
  const lines=['BÁO CÁO NHÂN LỰC MM CA C',`Ngày báo cáo: ${dateText}`,'',
   `TỔNG NHÂN LỰC: ${rows.length}`,
   `Chính Thức: ${rows.filter(e=>(e.classification||'').trim()==='Chính Thức').length}`,
-  `Thời Vụ: ${rows.filter(e=>(e.classification||'').trim()==='Thời Vụ').length}`,
+  `Thời Vụ: ${rows.filter(e=>matchesEmployeeClassification(e.classification,'Thời Vụ')).length}`,
   `Sinh Viên: ${rows.filter(e=>(e.classification||'').trim()==='Sinh Viên').length}`,
   `Đi Làm: ${work}`,`Nghỉ: ${leaveRows.length}`,`Đổi Về HC: ${movedHCRows.length}`,`Chưa điểm danh: ${pending}`,'',
   'TỔNG HỢP THEO NHÓM','Nhóm | Tổng NV | Đi Làm | Thiếu | Tỷ lệ đi làm'];
@@ -2005,7 +2009,7 @@ function renderDashboard(){
  renderTeamWorkChart(rows);
  const countStatus=status=>rows.filter(e=>e.status===status).length;
  const work=countStatus('Đi Làm'), leave=ATTENDANCE_STATUSES.filter(s=>s!=='Đi Làm'&&s!=='Đổi Về HC').reduce((n,s)=>n+countStatus(s),0), movedHC=countStatus('Đổi Về HC'), pending=countStatus('Chưa điểm danh');
- const countClass=classification=>rows.filter(e=>(e.classification||'').trim()===classification).length;
+ const countClass=classification=>rows.filter(e=>matchesEmployeeClassification(e.classification,classification)).length;
   $('dashTotal').textContent=total;
   $('dashOfficial').textContent=countClass('Chính Thức');
   $('dashSeasonal').textContent=countClass('Thời Vụ');
@@ -2940,7 +2944,7 @@ $('excelFile').addEventListener('change',async ev=>{
    if(!code)error='Thiếu mã nhân viên';else if(!name)error='Thiếu họ và tên';
    else if(!TEAMS.some(t=>t.toLocaleLowerCase('vi')===importedTeam.toLocaleLowerCase('vi')))error='Nhóm không hợp lệ (hãy dùng nhóm đang có trong hệ thống)';
    else if(!['A','B','C'].includes(shift))error='Ca không hợp lệ (chỉ nhập A, B hoặc C)';
-   else if(!['Chính Thức','Thời Vụ','Sinh Viên'].includes(classification))error='Phân loại không hợp lệ';
+   else if(!['Chính Thức','Thời Vụ','Thời Vụ 1 Ngày','Thời Vụ Nội Bộ','Sinh Viên'].includes(classification))error='Phân loại không hợp lệ';
    else if(!['OP','Tech','Staff'].includes(position))error='Chức danh không hợp lệ (chỉ nhập OP, Tech hoặc Staff)';
    else if(rawDate&&!hire)error='Ngày vào Cty không đúng định dạng';
    const key=code.toLocaleUpperCase('vi');if(code&&seen.has(key))error='Trùng mã nhân viên trong file';if(code)seen.add(key);
@@ -3363,7 +3367,7 @@ async function exportOtEmployeeListExcel(){
     note:record.note||'',status:'Đã lưu'});
   }));
   const groupOrder=['Office','Kitting','Rear','Shipment','SEVT'];
-  const classOrder={'Chính Thức':0,'Thời Vụ':1,'Sinh Viên':2};
+  const classOrder={'Chính Thức':0,'Thời Vụ':1,'Thời Vụ 1 Ngày':2,'Thời Vụ Nội Bộ':3,'Sinh Viên':4};
   rows.sort((a,b)=>a.date.localeCompare(b.date)||
    (groupOrder.indexOf(a.team)<0?groupOrder.length:groupOrder.indexOf(a.team))-(groupOrder.indexOf(b.team)<0?groupOrder.length:groupOrder.indexOf(b.team))||
    (classOrder[a.classification]??99)-(classOrder[b.classification]??99)||
@@ -3809,7 +3813,7 @@ function setOtField(id,field,value){if(!mm69CanEdit('overtime'))return;
  }
 }
 const OT_GROUP_ORDER=MM_TEAM_ORDER;
-const OT_CLASS_ORDER=['Chính Thức','Thời Vụ','Sinh Viên'];
+const OT_CLASS_ORDER=['Chính Thức','Thời Vụ','Thời Vụ 1 Ngày','Thời Vụ Nội Bộ','Sinh Viên'];
 function compareOtEmployeeOrder(a,b){
  const ai=OT_GROUP_ORDER.indexOf(String(a.team||'').trim()),bi=OT_GROUP_ORDER.indexOf(String(b.team||'').trim());
  const ag=ai<0?OT_GROUP_ORDER.length:ai,bg=bi<0?OT_GROUP_ORDER.length:bi;
