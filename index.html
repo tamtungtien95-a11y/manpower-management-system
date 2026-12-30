@@ -2172,7 +2172,7 @@ async function showSession(session){
   ++mm69SessionGeneration;loadedSessionUserId=null;currentUserRole='viewer';mm69Permissions={};mm69Accounts=[];mm69Target=null;mm72MustChange=false;mm72Ready=false;mm72HidePassword();
   $('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('accounts').classList.remove('active');
   $('userArea').innerHTML='';$('accountListBody').innerHTML='';mm69ResetForm();
-  allEmployees=[];employees=[];attendanceRecords=[];overtimeRecords=[];otStandards=[];mboGrades.clear();mboRows=[];
+  allEmployees=[];employees=[];attendanceRecords=[];overtimeRecords=[];otStandards=[];mboGrades.clear();mboRows=[];mboEmployees=[];mboTeams=[];mboRosterReady=false;mboRefreshSequence++;
   return;
  }
  const userId=session.user.id;
@@ -3915,23 +3915,51 @@ window.removeSavedOt=async id=>{if(!mm69RequireEdit('overtime'))return;if(!confi
 
 // MBO: xếp loại theo từng nhân viên / tháng / năm, lưu riêng trên Supabase.
 const MBO_GRADES=[{value:'A+',label:'A+ · Xuất sắc'},{value:'A',label:'A'},{value:'B+',label:'B+'},{value:'B',label:'B'},{value:'C',label:'C'}];
-let mboRows=[],mboGrades=new Map();
+let mboRows=[],mboGrades=new Map(),mboEmployees=[],mboTeams=[],mboRosterReady=false,mboRefreshSequence=0;
 function mboYear(){return Number($('mboYear').value)||new Date().getFullYear()}
 function mboKey(employeeId,month){return `${employeeId}|${mboYear()}|${month}`}
-async function loadMboGrades(){
- if(!mm69CanView('mbo')){mboGrades=new Map();return false}
- const {data,error}=await client.from('mbo_evaluations').select('employee_id,evaluation_year,evaluation_month,grade').eq('evaluation_year',mboYear());
- if(error){$('mboBody').innerHTML=`<tr><td colspan="17">Không tải được dữ liệu MBO: ${safe(error.message)}. Kiểm tra đã chạy SQL tạo bảng MBO.</td></tr>`;return false}
+async function loadMboGrades(seq){
+ if(!mm69CanView('mbo'))return false;
+ const year=mboYear();
+ const {data}=await mmFetchExportRows(()=>client.from('mbo_evaluations').select('employee_id,evaluation_year,evaluation_month,grade').eq('evaluation_year',year).order('employee_id').order('evaluation_month'));
+ if(seq!==mboRefreshSequence||!mm69CanView('mbo')||year!==mboYear())return false;
  mboGrades=new Map((data||[]).map(r=>[`${r.employee_id}|${r.evaluation_year}|${r.evaluation_month}`,r.grade]));return true;
+}
+async function loadMboRoster(){
+ const [employeeResult,groupResult]=await Promise.all([
+  mmFetchExportRows(()=>client.from('employees').select('id,employee_code,full_name,team,shift,position,classification,is_active,is_archived').order('id')),
+  mmFetchExportRows(()=>client.from('employee_groups').select('name').order('name'))
+ ]);
+ const active=(employeeResult.data||[]).filter(e=>e.is_active!==false&&!e.is_archived);
+ return {employees:active,teams:mmSortTeams([...(groupResult.data||[]).map(g=>g.name),...active.map(e=>e.team)])};
+}
+async function refreshMbo(){
+ if(!requireMboView())return;
+ const seq=++mboRefreshSequence;
+ mboRosterReady=false;mboRows=[];
+ $('mboFilterCount').textContent='Đang cập nhật...';
+ $('mboBody').innerHTML='<tr><td colspan="17">Đang tải dữ liệu MBO...</td></tr>';
+ try{
+  const roster=await loadMboRoster();
+  if(seq!==mboRefreshSequence||!mm69CanView('mbo'))return;
+  const ok=await loadMboGrades(seq);
+  if(seq!==mboRefreshSequence||!mm69CanView('mbo'))return;
+  if(!ok){$('mboFilterCount').textContent='Không tải được dữ liệu';return;}
+  mboEmployees=roster.employees;mboTeams=roster.teams;mboRosterReady=true;renderMbo();
+ }catch(error){
+  if(seq!==mboRefreshSequence||!mm69CanView('mbo'))return;
+  mboEmployees=[];mboTeams=[];mboRows=[];
+  $('mboFilterCount').textContent='Không tải được dữ liệu';
+  $('mboBody').innerHTML='<tr><td colspan="17">Không tải được danh sách nhân viên/nhóm: '+safe(error?.message||error)+'</td></tr>';
+ }
 }
 function renderMbo(){
  if(!mm69CanView('mbo')){if($('mboBody'))$('mboBody').innerHTML='<tr><td colspan="17">Không có quyền xem dữ liệu MBO.</td></tr>';return}
+ if(!mboRosterReady)return;
  const q=($('mboSearch').value||'').trim().toLocaleLowerCase('vi');
  const teamFilter=$('mboTeamFilter').value||'';
- const eligible=(allEmployees||[]).filter(e=>e.is_active!==false&&!e.is_archived&&String(e.classification||'').trim().toLocaleLowerCase('vi')==='chính thức'&&String(e.shift||'').trim().toUpperCase()==='C'&&String(e.position||'').trim().toLocaleLowerCase('vi')==='op');
- const teams=[...new Set(eligible.map(e=>String(e.team||'').trim()).filter(Boolean))];
- const teamOrder=MM_TEAM_ORDER;
- teams.sort((a,b)=>{const rank=v=>{const i=teamOrder.findIndex(t=>t.toLocaleLowerCase('vi')===v.toLocaleLowerCase('vi'));return i<0?teamOrder.length:i};return rank(a)-rank(b)||a.localeCompare(b,'vi')});
+ const eligible=mboEmployees.filter(e=>e.is_active!==false&&!e.is_archived&&String(e.classification||'').trim().toLocaleLowerCase('vi')==='chính thức'&&String(e.shift||'').trim().toUpperCase()==='C'&&String(e.position||'').trim().toLocaleLowerCase('vi')==='op');
+ const teams=mboTeams;
  const tf=$('mboTeamFilter'),previous=teamFilter;
  tf.innerHTML='<option value="">Tất cả nhóm</option>'+teams.map(t=>`<option value="${safe(t)}">${safe(t)}</option>`).join('');
  tf.value=teams.includes(previous)?previous:'';
@@ -3939,7 +3967,7 @@ function renderMbo(){
   .filter(e=>!tf.value||String(e.team||'').trim()===tf.value)
   .filter(e=>[e.employee_code,e.full_name].join(' ').toLocaleLowerCase('vi').includes(q))
   .filter(e=>{const g=$('mboFilterGrade').value,m=Number($('mboFilterMonth').value);if(!g)return true;const vals=(m?[m]:Array.from({length:12},(_,i)=>i+1)).map(n=>mboGrades.get(mboKey(e.id,n))||'');return g==='rated'?vals.some(Boolean):g==='empty'?vals.every(v=>!v):vals.includes(g)})
-  .sort(mmCompareEmployees);
+  .sort((a,b)=>teams.indexOf(String(a.team||'').trim())-teams.indexOf(String(b.team||'').trim())||mmCompareEmployees(a,b));
  $('mboFilterCount').textContent=mboRows.length+' nhân viên';
  $('mboTitle').textContent=`ĐÁNH GIÁ MBO MM CA C NĂM ${mboYear()}`;
  $('mboBody').innerHTML=mboRows.map((e,i)=>`<tr><td>${i+1}</td><td>${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${teamTag(e.team||'')}</td><td><b>${safe(e.shift||'C')}</b></td>${Array.from({length:12},(_,idx)=>{const m=idx+1,key=mboKey(e.id,m),v=mboGrades.get(key)||'';return `<td><select aria-label="${safe(e.full_name)} tháng ${m}" data-mbo-employee="${safe(e.id)}" data-mbo-month="${m}" data-grade="${safe(v)}" ${mm69CanEdit('mbo')?'':'disabled'}><option value=""></option>${MBO_GRADES.map(g=>`<option value="${g.value}" ${v===g.value?'selected':''}>${g.value}</option>`).join('')}</select><small id="mboStatus_${safe(e.id)}_${m}" class="note"></small></td>`}).join('')}</tr>`).join('')||'<tr><td colspan="17">Không có nhân viên phù hợp bộ lọc.</td></tr>';
@@ -3957,14 +3985,15 @@ async function saveMboGrade(select){
  mboGrades.set(`${employee_id}|${evaluation_year}|${evaluation_month}`,grade);if(status){status.textContent='Đã lưu';status.className='mbo-saved'}
 }
 $('mboYear').innerHTML=Array.from({length:5},(_,i)=>{const y=new Date().getFullYear()-2+i;return `<option value="${y}" ${y===new Date().getFullYear()?'selected':''}>${y}</option>`}).join('');
-$('mboYear').onchange=async()=>{await loadMboGrades();renderMbo()};
+$('mboYear').onchange=refreshMbo;
 $('mboSearch').oninput=renderMbo;
 $('mboTeamFilter').onchange=renderMbo;
 $('mboFilterMonth').onchange=renderMbo;$('mboFilterGrade').onchange=renderMbo;$('mboClearGradeFilter').onclick=()=>{$('mboFilterMonth').value='';$('mboFilterGrade').value='';renderMbo()};
-$('mboRefresh').onclick=async()=>{if(!requireMboView())return;await loadAll();await loadMboGrades();renderMbo()};
+$('mboRefresh').onclick=refreshMbo;
 $('mboBody').addEventListener('change',e=>{if(e.target.matches('select[data-mbo-employee]')){const el=e.target;el.dataset.grade=el.value;saveMboGrade(el)}});
 async function exportMboExcel(){
  if(!requireMboView())return;
+ if(!mboRosterReady){alert('Vui lòng đợi tải dữ liệu MBO hoặc bấm Làm mới.');return;}
  const year=mboYear(), rows=mboRows.map((e,i)=>({
   'STT':i+1,'ID':e.employee_code||'','Họ Tên':e.full_name||'','Nhóm':e.team||'','Ca':e.shift||'C',
   ...Object.fromEntries(Array.from({length:12},(_,idx)=>[`T${idx+1}`,mboGrades.get(`${e.id}|${year}|${idx+1}`)||'']))
@@ -3995,7 +4024,7 @@ function activateView(viewName, remember=true){
  if(viewName==='overtime'){
   refreshOvertimeData().then(ok=>{if(ok){renderOvertime();renderOtHistory()}});
  }
- if(viewName==='mbo'){loadAll().then(()=>loadMboGrades()).then(ok=>{if(ok)renderMbo()});}
+ if(viewName==='mbo'){refreshMbo();}
  if(viewName==='zaloBot'){$('istDate').value=mmGetBusinessDate();$('istStatus').textContent='';}
  if(viewName==='accounts'){mm69ResetForm();$('roleAdminMsg').classList.add('hidden');loadAccountList();}
  if(remember)localStorage.setItem('mmManpowerActiveTab',viewName);
