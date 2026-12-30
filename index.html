@@ -1277,7 +1277,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
    <button type="button" id="mboExport" class="primary">Tải Excel</button>
   </div>
   <div class="mbo-grade-filter"><label>Tháng lọc <select id="mboFilterMonth"><option value="">Cả năm</option><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option><option value="8">T8</option><option value="9">T9</option><option value="10">T10</option><option value="11">T11</option><option value="12">T12</option></select></label><label>Xếp loại <select id="mboFilterGrade"><option value="">Tất cả</option><option value="rated">Đã đánh giá</option><option value="empty">Chưa đánh giá</option><option value="A+">A+</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C">C</option></select></label><button type="button" class="gray" id="mboClearGradeFilter">Bỏ lọc</button><span id="mboFilterCount" class="note"></span></div><div class="mbo-legend" aria-label="Chú thích xếp loại"><span style="background:#bbf7d0">A+</span><span style="background:#bfdbfe">A</span><span style="background:#fef08a">B+</span><span style="background:#fed7aa">B</span><span style="background:#fecaca">C</span><span style="background:#f1f5f9">Chưa đánh giá</span></div><div class="scroll" id="mboTableScroll"><table id="mboTable" style="min-width:1050px;width:100%"><thead><tr><th>STT</th><th>ID</th><th>Họ Tên</th><th>Nhóm</th><th>Ca</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>T8</th><th>T9</th><th>T10</th><th>T11</th><th>T12</th></tr></thead><tbody id="mboBody"><tr><td colspan="17">Đang tải...</td></tr></tbody></table></div>
-  <p class="note" style="margin-top:10px">Xếp loại MBO: A+ (Xuất sắc), A, B+, B, C. Chọn xếp loại tại từng tháng để lưu tự động.</p>
+  <p class="note" style="margin-top:10px">Xếp loại MBO: A+ (Xuất sắc), A, B+, B, C. Chọn xếp loại tại từng tháng để lưu tự động. SEVT ca C vẫn hiển thị khi đã tắt, chỉ ẩn khi xóa hoặc lưu trữ.</p>
  </div>
 </section>
 <section id="zaloBot" class="view"><h2>ZALO BOT – IST REPORT</h2><p>ADM · Giờ Việt Nam · Ca C</p><p>Ca ngày 08:00–20:00 · Ca đêm 20:00–08:00 hôm sau. Giờ gửi xem trong cấu hình.</p><label>Ngày báo cáo</label><input type="date" id="istDate"><button id="istAttendance">Gửi ảnh nhân lực</button> <button id="istOT">Gửi ảnh OT</button> <button id="istHistory">Lịch sử gửi</button><div id="istStatus" style="overflow:auto"></div><h3>Cấu hình ZALO BOT V73.5</h3><p>Gửi tự động: đã cấu hình trên máy chủ. Chủ nhật không gửi; ca đêm tính ngày bắt đầu ca.</p><label>Nhóm nhận (đang khóa)</label><input id="istGroup" readonly><label>Mẫu nhân lực</label><textarea id="istMsg" rows="3" style="width:100%"></textarea><label>Mẫu OT</label><textarea id="istOtMsg" rows="3" style="width:100%"></textarea><p>Giữ {date} trong mẫu tin nhắn. Bot tự đổi ngày/Đêm theo ca; @Bot chỉ gửi lại báo cáo tự động đã gửi thành công trong ca.</p><div id="istTimes"></div><button id="istLoad">Tải cấu hình</button> <button id="istSave" disabled>Lưu cấu hình</button><button id="istCheckMention" type="button">Kiểm tra @Bot</button><div id="istMentionStatus" role="status" aria-live="polite"></div><div id="istSaveStatus" role="status" aria-live="polite" style="margin:10px 0;font-weight:600"></div><p>Giờ gửi lấy từ cấu hình Supabase. GitHub kiểm tra định kỳ; có thể gửi chậm. Token lưu trong Secrets, nhóm nhận lưu trong cấu hình bảo vệ.</p></section></main>
@@ -3925,13 +3925,21 @@ async function loadMboGrades(seq){
  if(seq!==mboRefreshSequence||!mm69CanView('mbo')||year!==mboYear())return false;
  mboGrades=new Map((data||[]).map(r=>[`${r.employee_id}|${r.evaluation_year}|${r.evaluation_month}`,r.grade]));return true;
 }
+function mboIsSevtCaC(e){
+ return String(e.team||'').trim().toUpperCase()==='SEVT'&&String(e.shift||'').trim().toUpperCase()==='C';
+}
+function mboIsEligible(e){
+ if(e.is_archived)return false;
+ if(mboIsSevtCaC(e))return true;
+ return e.is_active!==false&&String(e.classification||'').trim().toLocaleLowerCase('vi')==='chính thức'&&String(e.shift||'').trim().toUpperCase()==='C'&&String(e.position||'').trim().toLocaleLowerCase('vi')==='op';
+}
 async function loadMboRoster(){
  const [employeeResult,groupResult]=await Promise.all([
   mmFetchExportRows(()=>client.from('employees').select('id,employee_code,full_name,team,shift,position,classification,is_active,is_archived').order('id')),
   mmFetchExportRows(()=>client.from('employee_groups').select('name').order('name'))
  ]);
- const active=(employeeResult.data||[]).filter(e=>e.is_active!==false&&!e.is_archived);
- return {employees:active,teams:mmSortTeams([...(groupResult.data||[]).map(g=>g.name),...active.map(e=>e.team)])};
+ const roster=(employeeResult.data||[]).filter(e=>!e.is_archived&&(e.is_active!==false||mboIsSevtCaC(e)));
+ return {employees:roster,teams:mmSortTeams([...(groupResult.data||[]).map(g=>g.name),...roster.map(e=>e.team)])};
 }
 async function refreshMbo(){
  if(!requireMboView())return;
@@ -3958,7 +3966,7 @@ function renderMbo(){
  if(!mboRosterReady)return;
  const q=($('mboSearch').value||'').trim().toLocaleLowerCase('vi');
  const teamFilter=$('mboTeamFilter').value||'';
- const eligible=mboEmployees.filter(e=>e.is_active!==false&&!e.is_archived&&String(e.classification||'').trim().toLocaleLowerCase('vi')==='chính thức'&&String(e.shift||'').trim().toUpperCase()==='C'&&String(e.position||'').trim().toLocaleLowerCase('vi')==='op');
+ const eligible=mboEmployees.filter(mboIsEligible);
  const teams=mboTeams;
  const tf=$('mboTeamFilter'),previous=teamFilter;
  tf.innerHTML='<option value="">Tất cả nhóm</option>'+teams.map(t=>`<option value="${safe(t)}">${safe(t)}</option>`).join('');
