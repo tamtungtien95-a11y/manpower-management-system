@@ -7,6 +7,10 @@ on:
         type: choice
         options: [test, send, mention]
         default: test
+      mention_at:
+        description: 'Original mention time (UTC)'
+        type: string
+        required: false
   schedule:
     - cron: '*/5 * * * *'
 permissions:
@@ -46,4 +50,5 @@ jobs:
           IST_ADM_PASSWORD: ${{ secrets.IST_ADM_PASSWORD }}
           IST_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'test' }}
 
+          IST_MENTION_AT: ${{ inputs.mention_at || '' }}
           IST_MENTION: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'mention' }}
