@@ -1303,7 +1303,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
    <b>Ngày áp dụng: <span id="otStandardDateLabel"></span></b>
    <div class="actions" style="display:flex;align-items:end;gap:10px;flex-wrap:wrap">
     <label style="margin:0">Ngày OT <input type="date" id="otDate" required style="width:170px"></label>
-    <button type="button" id="saveOtStandards" class="gray">Lưu tiêu chuẩn ngày</button>
+    <button type="button" id="saveOtStandards" class="gray">Lưu tiêu chuẩn ngày</button><span id="otStandardSaveStatus" role="status" aria-live="polite" class="note"></span>
    </div>
   </div>
   
@@ -1578,6 +1578,8 @@ async function mmEnsureImportExcel(){
 }
 
 let employees = [], allEmployees = [], reports = [], attendanceRecords = [], attendanceExcelRows = [], overtimeRecords = [], otStandards = [], attendanceDraft = new Map(), editingOtId = null, otDraft = new Map();
+const otStandardDraft=new Map(),otStandardLoadedDates=new Set();
+let otStandardAllLoaded=false,otStandardBusy=false,otStandardRevision=0;
 const selectedAttendanceEmployees = new Set();
 let attendanceShift='day';
 
@@ -1635,16 +1637,19 @@ async function loadAll(){
  const employeeRead=['dashboard','employees','attendance','overtime','mbo'].some(mm69CanView);
  const attendanceRead=['dashboard','attendance','overtime'].some(mm69CanView);
  const otRead=mm69CanView('overtime');
+ const stdRevision=otStandardRevision;
  const [e,a,o,s,g]=await Promise.all([
   employeeRead?client.from('employees').select('*').order('employee_code'):empty,
   attendanceRead?client.from('employee_attendance').select('*, employees(employee_code,full_name,team)').order('attendance_date',{ascending:false}):empty,
   otRead?client.from('employee_overtime').select('*, employees(employee_code,full_name,team)').order('overtime_date',{ascending:false}).order('updated_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false,nullsFirst:false}):empty,
-  otRead?client.from('employee_ot_standards').select('*'):empty,
+  otRead?mmFetchExportRows(()=>client.from('employee_ot_standards').select('*').order('standard_date').order('team').order('hour_code')).catch(error=>({data:null,error})):empty,
   employeeRead?client.from('employee_groups').select('name').order('name'):empty
  ]);
  if(e.error||a.error||o.error){message('appMsg',(e.error||a.error||o.error).message);return false}
- otStandards=s.error?[]:(s.data||[]);
- if(s.error) console.warn('Chưa tải được tiêu chuẩn OT:',s.error.message);
+ if(otRead&&stdRevision===otStandardRevision&&!otStandardBusy){
+  if(!s.error){otStandards=s.data||[];otStandardAllLoaded=true;}
+  else{otStandardAllLoaded=false;otStandardLoadedDates.clear();console.warn('Chưa tải được tiêu chuẩn OT:',s.error.message);}
+ }
  allEmployees=e.data||[];
  employees=allEmployees.filter(x=>x.is_active!==false&&!x.is_archived);
  if(!g.error){teamMasterAvailable=true;TEAMS=mmSortTeams([...(g.data||[]).map(x=>x.name),...employees.map(e=>e.team).filter(Boolean)]);}else{teamMasterAvailable=false;TEAMS=mmSortTeams(['Office','Kitting','Rear','Shipment','SEVT',...employees.map(e=>e.team).filter(Boolean)]);}
@@ -2274,7 +2279,7 @@ async function showSession(session){
   ++mm69SessionGeneration;loadedSessionUserId=null;currentUserRole='viewer';mm69Permissions={};mm69Accounts=[];mm69Target=null;mm72MustChange=false;mm72Ready=false;mm72HidePassword();
   $('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('accounts').classList.remove('active');
   $('userArea').innerHTML='';$('accountListBody').innerHTML='';mm69ResetForm();
-  allEmployees=[];employees=[];attendanceRecords=[];overtimeRecords=[];otStandards=[];mboGrades.clear();mboRows=[];mboEmployees=[];mboTeams=[];mboRosterReady=false;mboRefreshSequence++;mboPending.clear();mboUpdateBusy();mboMessage("Đang tải dữ liệu MBO...");$("mboGroupButtons").innerHTML="";
+  allEmployees=[];employees=[];attendanceRecords=[];overtimeRecords=[];otStandards=[];otStandardDraft.clear();otStandardLoadedDates.clear();otStandardAllLoaded=false;otStandardBusy=false;otStandardRevision++;$('saveOtStandards').textContent='Lưu tiêu chuẩn ngày';$('saveOtStandards').disabled=false;otStandardStatus('');mboGrades.clear();mboRows=[];mboEmployees=[];mboTeams=[];mboRosterReady=false;mboRefreshSequence++;mboPending.clear();mboUpdateBusy();mboMessage("Đang tải dữ liệu MBO...");$("mboGroupButtons").innerHTML="";
   return;
  }
  const userId=session.user.id;
@@ -3185,13 +3190,34 @@ function latestStandardRows(rows){
  });
  return [...latest.values()].map(({_latestIndex,...row})=>row);
 }
+function otStandardKey(date,team,hour){return JSON.stringify([date,team,String(normalizeOtHour(hour))])}
+function otStandardStatus(text){$('otStandardSaveStatus').textContent=text}
+function otStandardSavedValue(date,team,hour){
+ const row=otStandards.find(x=>x.standard_date===date&&x.team===team&&sameOtHour(x.hour_code,hour));
+ return row?Number(row.standard_count)||0:0;
+}
+function otStandardReplaceDate(date,rows){
+ otStandards=[...otStandards.filter(x=>x.standard_date!==date),...(rows||[])];otStandardLoadedDates.add(date);
+}
+async function refreshOtStandardDate(date){
+ if(!date||!mm69CanView('overtime')||otStandardBusy)return;
+ const revision=otStandardRevision;
+ try{
+  const {data}=await mmFetchExportRows(()=>client.from('employee_ot_standards').select('*').eq('standard_date',date).order('team').order('hour_code'));
+  if(revision!==otStandardRevision||otStandardBusy||!mm69CanView('overtime'))return;
+  otStandardReplaceDate(date,data);
+ }catch(error){if(revision===otStandardRevision&&$('otDate').value===date)otStandardStatus('Không tải được tiêu chuẩn ngày: '+(error.message||error));}
+}
 function standardValue(team,hour){
+ const key=otStandardKey($('otDate').value,team,hour);
+ if(otStandardDraft.has(key))return Number(otStandardDraft.get(key))||0;
  const rows=latestStandardRows(otStandards.filter(x=>x.standard_date===$('otDate').value&&x.team===team&&sameOtHour(x.hour_code,hour)));
  const row=rows[rows.length-1];
  return row?Number(row.standard_count)||0:0;
 }
 function renderOtStandards(){
  const date=$('otDate').value;
+ $('saveOtStandards').disabled=otStandardBusy||!mm69CanEdit('overtime');
  $('otStandardDateLabel').textContent=date;
  const teams=otStandardTeams();
  const actualRows=actualOtRowsForDate(date);
@@ -3210,7 +3236,7 @@ function renderOtStandards(){
  const fmt=n=>Number(n.toFixed(2)).toLocaleString('vi-VN');
  $('otStandardBody').innerHTML=rows.map(r=>`<tr>
   <td data-label="Nhóm"><b>${safe(r.team)}</b></td>
-  ${r.standard.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ"><input class="ot-standard-input" type="number" min="0" step="1" data-team="${safe(r.team)}" data-hour="${OT_REPORT_HOURS[i]}" value="${v}" style="width:58px;text-align:center;padding:5px"></td>`).join('')}
+  ${r.standard.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ"><input class="ot-standard-input" type="number" min="0" step="1" data-team="${safe(r.team)}" data-hour="${OT_REPORT_HOURS[i]}" value="${safe(otStandardDraft.get(otStandardKey(date,r.team,OT_REPORT_HOURS[i]))??v)}" ${!mm69CanEdit('overtime')||otStandardBusy?'disabled':''} style="width:58px;text-align:center;padding:5px"></td>`).join('')}
   <td data-label="Tổng giờ OT"><b>${fmt(r.standardHours)}</b></td><td data-label="GAP"></td>
  </tr>`).join('')+`<tr class="ot-report-total" style="font-weight:bold;background:#f1f5f9">
   <td data-label="Nhóm">Total</td>${totalStd.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ">${v||''}</td>`).join('')}<td data-label="Tổng giờ OT">${fmt(totalStdHours)}</td><td data-label="GAP"></td>
@@ -3224,17 +3250,49 @@ function renderOtStandards(){
   <td data-label="Nhóm">Total</td>${totalAct.map((v,i)=>`<td data-label="${OT_REPORT_HOURS[i]} giờ">${v||''}</td>`).join('')}<td data-label="Tổng giờ OT">${fmt(totalActHours)}</td><td data-label="GAP">${fmt(totalActHours-totalStdHours)}</td>
  </tr>`;
 }
-$('saveOtStandards').onclick=async()=>{if(!mm69RequireEdit('overtime'))return;
+$('otStandardBody').addEventListener('input',e=>{
+ const i=e.target;if(!i.matches('.ot-standard-input')||!mm69CanEdit('overtime'))return;
+ const key=otStandardKey($('otDate').value,i.dataset.team,i.dataset.hour);
+ otStandardDraft.set(key,i.value);otStandardStatus('Có thay đổi chưa lưu');
+});
+$('saveOtStandards').onclick=async()=>{
+ if(!mm69RequireEdit('overtime')||otStandardBusy)return;
  const date=$('otDate').value;
- const inputs=[...document.querySelectorAll('.ot-standard-input')];
- const payload=inputs.map(i=>({standard_date:date,team:i.dataset.team,hour_code:(normalizeOtHour(i.dataset.hour)===null?String(i.dataset.hour).replace(/h$/i,''):String(normalizeOtHour(i.dataset.hour))),standard_count:Math.max(0,Number(i.value)||0)}));
- const {error}=await client.from('employee_ot_standards').upsert(payload,{onConflict:'standard_date,team,hour_code'});
- if(error){alert('Không lưu được tiêu chuẩn OT: '+error.message);return}
- const {data,error:readError}=await client.from('employee_ot_standards').select('*').eq('standard_date',date);
- if(!readError)otStandards=[...otStandards.filter(x=>x.standard_date!==date),...(data||[])];
- renderOtStandards();alert('Đã lưu tiêu chuẩn OT ngày '+date);
+ if(!date){alert('Vui lòng chọn ngày OT.');return}
+ if(!otStandardAllLoaded&&!otStandardLoadedDates.has(date)){
+  await refreshOtStandardDate(date);
+  if(!otStandardLoadedDates.has(date)){alert('Chưa tải được tiêu chuẩn ngày. Không lưu để tránh ghi đè dữ liệu.');return}
+  if(date===$('otDate').value)renderOtStandards();
+ }
+ if(date!==$('otDate').value)return;
+ const inputs=[...$('otStandardBody').querySelectorAll('.ot-standard-input')];
+ const payload=[];
+ for(const i of inputs){
+  const hour=String(normalizeOtHour(i.dataset.hour)),value=i.value.trim()===''?0:Number(i.value);
+  if(!OT_REPORT_HOURS.includes(hour)||!Number.isInteger(value)||value<0){alert('Tiêu chuẩn OT phải là số nhân viên nguyên, không âm.');return}
+  const key=otStandardKey(date,i.dataset.team,hour);
+  if(otStandardDraft.has(key)||value!==otStandardSavedValue(date,i.dataset.team,hour)){
+   payload.push({standard_date:date,team:i.dataset.team,hour_code:hour,standard_count:value,updated_at:new Date().toISOString()});
+   otStandardDraft.set(key,i.value);
+  }
+ }
+ if(!payload.length){otStandardStatus('Không có thay đổi cần lưu.');return}
+ const button=$('saveOtStandards'),revision=++otStandardRevision;
+ otStandardBusy=true;button.disabled=true;button.textContent='Đang lưu...';inputs.forEach(i=>i.disabled=true);otStandardStatus('Đang lưu và kiểm tra dữ liệu...');
+ try{
+  const {data:written,error}=await client.from('employee_ot_standards').upsert(payload,{onConflict:'standard_date,team,hour_code'}).select('standard_date,team,hour_code,standard_count,updated_at');
+  if(error)throw error;
+  const matches=(rows,p)=>rows.some(r=>r.standard_date===p.standard_date&&r.team===p.team&&r.hour_code===p.hour_code&&Number(r.standard_count)===p.standard_count);
+  if(!Array.isArray(written)||!payload.every(p=>matches(written,p)))throw new Error('Máy chủ chưa xác nhận đủ các ô đã lưu.');
+  const {data}=await mmFetchExportRows(()=>client.from('employee_ot_standards').select('*').eq('standard_date',date).order('team').order('hour_code'));
+  if(revision!==otStandardRevision)return;
+  if(!payload.every(p=>matches(data,p)))throw new Error('Dữ liệu đọc lại chưa khớp, vui lòng kiểm tra và lưu lại.');
+  otStandardReplaceDate(date,data);
+  payload.forEach(p=>otStandardDraft.delete(otStandardKey(date,p.team,p.hour_code)));
+  otStandardStatus('Đã lưu và kiểm tra thành công ngày '+date);
+ }catch(error){if(revision===otStandardRevision){otStandardStatus('Chưa xác nhận lưu: '+(error.message||error));alert('Không thể xác nhận lưu tiêu chuẩn OT: '+(error.message||error)+'. Giá trị nhập vẫn được giữ lại.');}}
+ finally{if(revision===otStandardRevision){otStandardBusy=false;button.disabled=!mm69CanEdit('overtime');button.textContent='Lưu tiêu chuẩn ngày';renderOtStandards();}}
 };
-
 
 let otImageReportDate=null,otExcelPreviewReportDate=null;
 function renderOtExcelPreview(){
@@ -3311,7 +3369,7 @@ $('downloadOtImageReport').onclick=async()=>{
    code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',
    created_at:x.created_at||'',updated_at:x.updated_at||''
   }));
-  otStandards=stdFresh.data||[];
+  if(!otStandardBusy)otStandardReplaceDate(selectedDate,stdFresh.data||[]);
   // Chỉ tạo ảnh sau khi đã tải lại đầy đủ nguồn dữ liệu mới nhất.
   otImageReportDate=selectedDate;otExcelPreviewReportDate=selectedDate;
   renderOtExcelPreview();
@@ -3943,6 +4001,7 @@ function fillOtTeamFilter(){
  }
 }
 async function refreshOvertimeData(){
+ await refreshOtStandardDate($('otDate').value);
  const {data,error}=await client
   .from('employee_overtime')
   .select('*, employees(employee_code,full_name,team)')
