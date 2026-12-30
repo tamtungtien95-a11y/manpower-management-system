@@ -1557,6 +1557,7 @@ async function mmFetchExportRows(factory){
  }
  return {data,error:null};
 }
+function mmReadRows(factory){return mmFetchExportRows(factory).catch(error=>({data:null,error}));}
 let mmImportExcelPromise=null;
 async function mmEnsureImportExcel(){
  if(window.XLSX)return window.XLSX;
@@ -1637,14 +1638,15 @@ async function loadAll(){
  const employeeRead=['dashboard','employees','attendance','overtime','mbo'].some(mm69CanView);
  const attendanceRead=['dashboard','attendance','overtime'].some(mm69CanView);
  const otRead=mm69CanView('overtime');
- const stdRevision=otStandardRevision;
+ const stdRevision=otStandardRevision,sessionGeneration=mm69SessionGeneration;
  const [e,a,o,s,g]=await Promise.all([
-  employeeRead?client.from('employees').select('*').order('employee_code'):empty,
-  attendanceRead?client.from('employee_attendance').select('*, employees(employee_code,full_name,team)').order('attendance_date',{ascending:false}):empty,
-  otRead?client.from('employee_overtime').select('*, employees(employee_code,full_name,team)').order('overtime_date',{ascending:false}).order('updated_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false,nullsFirst:false}):empty,
+  employeeRead?mmReadRows(()=>client.from('employees').select('*').order('employee_code').order('id')):empty,
+  attendanceRead?mmReadRows(()=>client.from('employee_attendance').select('*, employees(employee_code,full_name,team)').order('attendance_date',{ascending:false}).order('id')):empty,
+  otRead?mmReadRows(()=>client.from('employee_overtime').select('*, employees(employee_code,full_name,team)').order('overtime_date',{ascending:false}).order('updated_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false,nullsFirst:false}).order('id')):empty,
   otRead?mmFetchExportRows(()=>client.from('employee_ot_standards').select('*').order('standard_date').order('team').order('hour_code')).catch(error=>({data:null,error})):empty,
-  employeeRead?client.from('employee_groups').select('name').order('name'):empty
+  employeeRead?mmReadRows(()=>client.from('employee_groups').select('name').order('name')):empty
  ]);
+ if(sessionGeneration!==mm69SessionGeneration)return false;
  if(e.error||a.error||o.error){message('appMsg',(e.error||a.error||o.error).message);return false}
  if(otRead&&stdRevision===otStandardRevision&&!otStandardBusy){
   if(!s.error){otStandards=s.data||[];otStandardAllLoaded=true;}
@@ -2818,11 +2820,13 @@ async function saveOneAttendanceEmployee(employeeId,button){if(!mm69RequireEdit(
  const originalText=button?.textContent||'Xác nhận';
  if(button){button.disabled=true;button.textContent='Đang xác nhận...'}
  try{
-  const {error}=await client.from('employee_attendance').upsert({
-   employee_id:employeeId,attendance_date:date,status,shift:attendanceShift
-  },{onConflict:'employee_id,attendance_date'});
+  const expectedShift=attendanceShift;
+  const {data,error}=await client.from('employee_attendance').upsert({
+   employee_id:employeeId,attendance_date:date,status,shift:expectedShift
+  },{onConflict:'employee_id,attendance_date'}).select('employee_id,attendance_date,status,shift').single();
   if(error)throw error;
-  await loadAll();
+  if(String(data?.employee_id)!==String(employeeId)||data.attendance_date!==date||data.status!==status||data.shift!==expectedShift)throw new Error('Máy chủ chưa xác nhận điểm danh.');
+  if(!await loadAll()){if(button){button.disabled=false;button.textContent=originalText;}alert('Đã lưu điểm danh nhưng chưa tải lại dữ liệu. Vui lòng làm mới trang.');return;}
   $('attendanceQuickMessage').textContent=`Đã lưu điểm danh ${employee.full_name} (${employee.employee_code}) – ${status}.`;
   $('attendanceQuickMessage').classList.remove('hidden');
  }catch(error){
@@ -2870,13 +2874,17 @@ $('saveAttendance').onclick=async()=>{if(!mm69RequireEdit('attendance'))return;
    if(deleteError)throw new Error('Không thể lưu thao tác hủy điểm danh: '+deleteError.message);
   }
   if(payload.length){
-   const {error:upsertError}=await client.from('employee_attendance')
-    .upsert(payload,{onConflict:'employee_id,attendance_date'});
+   const {data,error:upsertError}=await client.from('employee_attendance')
+    .upsert(payload,{onConflict:'employee_id,attendance_date'}).select('employee_id,attendance_date,status,shift');
    if(upsertError)throw new Error('Không lưu được điểm danh: '+upsertError.message);
+   if(!payload.every(p=>(data||[]).some(r=>String(r.employee_id)===String(p.employee_id)&&r.attendance_date===date&&r.status===p.status&&r.shift===p.shift)))throw new Error('Máy chủ chưa xác nhận đủ điểm danh.');
   }
-  const {error:shiftError}=await client.from('employee_attendance').update({shift:attendanceShift}).eq('attendance_date',date);
+  const expectedShift=payload[0]?.shift||attendanceShift;
+  const {error:shiftError}=await client.from('employee_attendance').update({shift:expectedShift}).eq('attendance_date',date);
   if(shiftError)throw new Error('Không cập nhật được ca cho ngày này: '+shiftError.message);
-  await loadAll();
+  const verified=await mmFetchExportRows(()=>client.from('employee_attendance').select('employee_id,status,shift').eq('attendance_date',date).order('employee_id'));
+  if(verified.data.some(r=>r.shift!==expectedShift)||!payload.every(p=>verified.data.some(r=>String(r.employee_id)===String(p.employee_id)&&r.status===p.status)))throw new Error('Điểm danh hoặc ca đọc lại chưa khớp.');
+  if(!await loadAll()){alert('Đã lưu điểm danh nhưng chưa tải lại dữ liệu. Vui lòng làm mới trang.');return;}
   alert(`Đã lưu ${payload.length} nhân viên và hủy ${removedIds.length} bản ghi điểm danh cho ngày ${date}.`);
  }catch(error){
   alert(error.message||'Lưu điểm danh thất bại.');
@@ -3329,7 +3337,7 @@ function renderOtExcelPreview(){
  const totalAct=hrs.map((h,i)=>rows.reduce((s,r)=>s+r.actual[i],0));
  const totalStdHours=rows.reduce((s,r)=>s+r.standardHours,0),totalActHours=rows.reduce((s,r)=>s+r.actualHours,0);
  const fmt=n=>{const value=Number(n.toFixed(2));const text=Math.abs(value).toLocaleString('vi-VN');return value<0?`(${text})`:text;};
- const cell=(v,bg='')=>{const negative=typeof v==='number'?v<0:/^\(.*\)$/.test(String(v).trim());const shown=typeof v==='number'&&v<0?fmt(v):v;return `<td style="border:1px solid #000;padding:7px 5px;${bg?`background:${bg};`:''}${negative?'color:#dc2626;font-weight:bold;':''}">${v===0?'':shown}</td>`};
+ const cell=(v,bg='')=>{const negative=typeof v==='number'?v<0:/^\(.*\)$/.test(String(v).trim());const shown=typeof v==='number'&&v<0?fmt(v):v;return `<td style="border:1px solid #000;padding:7px 5px;${bg?`background:${bg};`:''}${negative?'color:#dc2626;font-weight:bold;':''}">${v===0?'':safe(shown)}</td>`};
  const body=rows.map(r=>'<tr>'+cell(r.team)+r.standard.map(v=>cell(v,'#e2efda')).join('')+cell(fmt(r.standardHours),'#e2efda')+r.actual.map(v=>cell(v,'#f8cbad')).join('')+cell(fmt(r.actualHours),'#f8cbad')+cell(fmt(r.gap),'#fffbd1')+'</tr>').join('');
  const total='<tr style="font-weight:bold">'+cell('ToTal','#e2efda')+totalStd.map(v=>cell(v,'#e2efda')).join('')+cell(fmt(totalStdHours),'#e2efda')+totalAct.map(v=>cell(v,'#f8cbad')).join('')+cell(fmt(totalActHours),'#f8cbad')+cell(fmt(totalActHours-totalStdHours),'#fff200')+'</tr>';
  $('otExcelPreviewBody').innerHTML=body+total;
@@ -3346,30 +3354,31 @@ $('downloadOtImageReport').onclick=async()=>{
  const oldText=button.textContent;
  button.disabled=true;button.textContent='Đang cập nhật dữ liệu...';
  try{
+  const sessionGeneration=mm69SessionGeneration,standardRevision=otStandardRevision;
   const [otFresh,stdFresh,attendanceFresh,employeeFresh]=await Promise.all([
-   client.from('employee_overtime').select('*, employees(employee_code,full_name,team)')
-    .eq('overtime_date',selectedDate).order('updated_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false,nullsFirst:false}),
-   client.from('employee_ot_standards').select('*').eq('standard_date',selectedDate),
-   client.from('employee_attendance').select('*, employees(employee_code,full_name,team)').eq('attendance_date',selectedDate),
-   client.from('employees').select('*')
+   mmFetchExportRows(()=>client.from('employee_overtime').select('*, employees(employee_code,full_name,team)').eq('overtime_date',selectedDate).order('updated_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false,nullsFirst:false}).order('id')),
+   mmFetchExportRows(()=>client.from('employee_ot_standards').select('*').eq('standard_date',selectedDate).order('team').order('hour_code')),
+   mmFetchExportRows(()=>client.from('employee_attendance').select('*, employees(employee_code,full_name,team)').eq('attendance_date',selectedDate).order('id')),
+   mmFetchExportRows(()=>client.from('employees').select('*').order('id'))
   ]);
+  if(sessionGeneration!==mm69SessionGeneration||!mm69CanView('overtime'))return;
   if(otFresh.error)throw otFresh.error;
   if(stdFresh.error)throw stdFresh.error;
   if(attendanceFresh.error)throw attendanceFresh.error;
   if(employeeFresh.error)throw employeeFresh.error;
   allEmployees=employeeFresh.data||[];
   employees=allEmployees.filter(x=>x.is_active!==false&&!x.is_archived);
-  attendanceRecords=(attendanceFresh.data||[]).map(x=>({
+  attendanceRecords=[...attendanceRecords.filter(x=>x.date!==selectedDate),...(attendanceFresh.data||[]).map(x=>({
    id:x.id,date:x.attendance_date,employee_id:x.employee_id,status:x.status,shift:x.shift||'day',
    code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',
    created_at:x.created_at||'',updated_at:x.updated_at||''
-  }));
-  overtimeRecords=(otFresh.data||[]).map(x=>({
+  }))];
+  overtimeRecords=[...overtimeRecords.filter(x=>x.date!==selectedDate),...(otFresh.data||[]).map(x=>({
    id:x.id,date:x.overtime_date,employee_id:x.employee_id,hours:x.hours,note:x.note||'',
    code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',
    created_at:x.created_at||'',updated_at:x.updated_at||''
-  }));
-  if(!otStandardBusy)otStandardReplaceDate(selectedDate,stdFresh.data||[]);
+  }))];
+  if(!otStandardBusy&&standardRevision===otStandardRevision)otStandardReplaceDate(selectedDate,stdFresh.data||[]);
   // Chỉ tạo ảnh sau khi đã tải lại đầy đủ nguồn dữ liệu mới nhất.
   otImageReportDate=selectedDate;otExcelPreviewReportDate=selectedDate;
   renderOtExcelPreview();
@@ -4002,12 +4011,14 @@ function fillOtTeamFilter(){
 }
 async function refreshOvertimeData(){
  await refreshOtStandardDate($('otDate').value);
- const {data,error}=await client
-  .from('employee_overtime')
-  .select('*, employees(employee_code,full_name,team)')
-  .order('overtime_date',{ascending:false})
-  .order('updated_at',{ascending:false,nullsFirst:false})
-  .order('created_at',{ascending:false,nullsFirst:false});
+ const sessionGeneration=mm69SessionGeneration,date=$('otDate').value;
+ const [ot,att]=await Promise.all([
+  mmReadRows(()=>client.from('employee_overtime').select('*, employees(employee_code,full_name,team)').order('overtime_date',{ascending:false}).order('updated_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false,nullsFirst:false}).order('id')),
+  date?mmReadRows(()=>client.from('employee_attendance').select('*, employees(employee_code,full_name,team)').eq('attendance_date',date).order('id')):Promise.resolve({data:[],error:null})
+ ]);
+ if(sessionGeneration!==mm69SessionGeneration||!mm69CanView('overtime'))return false;
+ const {data}=ot,error=ot.error||att.error;
+ if(!error&&date)attendanceRecords=[...attendanceRecords.filter(x=>x.date!==date),...att.data.map(x=>({id:x.id,date:x.attendance_date,employee_id:x.employee_id,status:x.status,reason:x.reason||'',shift:x.shift||'day',code:x.employees?.employee_code||'',name:x.employees?.full_name||'',team:x.employees?.team||'',created_at:x.created_at||'',updated_at:x.updated_at||''}))];
  if(error){
   console.error('Không thể cập nhật dữ liệu OT mới nhất:',error.message);
   message('appMsg','Không thể tải dữ liệu OT mới nhất: '+error.message);
@@ -4051,25 +4062,33 @@ if($('otClearAll'))$('otClearAll').onclick=()=>{const d=$('otDate')?.value||'';f
 if($('otFilterDate'))$('otFilterDate').onchange=async()=>{if(await refreshOvertimeData()){renderOtHistory();renderOtStandards()}};
 if($('otFilterTeam'))$('otFilterTeam').onchange=renderOtHistory;
 if($('otHistorySearch'))$('otHistorySearch').oninput=renderOtHistory;
-$('otSaveAll').onclick=async()=>{if(!mm69RequireEdit('overtime'))return;
- const d=$('otDate').value,selected=[...otDraft.values()].filter(v=>v.date===d&&v.selected&&String(v.hours||'').trim()!=='');
- if(!selected.length){alert('Bạn chưa chọn nhân viên nào để đăng ký OT.');return}
+$('otSaveAll').onclick=async()=>{
+ if(!mm69RequireEdit('overtime')||$('otSaveAll').disabled)return;
+ const d=$('otDate').value,selected=[...otDraft.values()].filter(v=>v.date===d&&v.selected&&String(v.hours||'').trim()!=='').map(v=>({...v}));
+ if(!d||!selected.length){alert('Vui lòng chọn ngày và nhân viên để đăng ký OT.');return}
  const invalid=selected.find(v=>!OT_HOURS.includes(String(normalizeOtHour(v.hours))));
- if(invalid){const e=employees.find(x=>String(x.id)===String(invalid.employee_id));alert(`Vui lòng chọn số giờ OT cho ${e?.full_name||'nhân viên'} trước khi lưu.`);return}
- const notWorking=selected.filter(v=>!attendanceRecords.some(a=>String(a.employee_id)===String(v.employee_id)&&a.date===d&&(a.status==='Đi Làm'||a.status==='Nghỉ Nửa Ngày Đầu')));
- if(notWorking.length){alert('Có nhân viên không còn trạng thái Đi Làm trong ngày đã chọn. Vui lòng tải lại danh sách.');return}
- $('otSaveAll').disabled=true;$('otSaveAll').textContent='Đang lưu...';
+ if(invalid){const e=employees.find(x=>String(x.id)===String(invalid.employee_id));alert('Vui lòng chọn số giờ OT cho '+(e?.full_name||'nhân viên')+' trước khi lưu.');return}
+ const button=$('otSaveAll'),sessionGeneration=mm69SessionGeneration;button.disabled=true;button.textContent='Đang lưu...';
+ let confirmed=false;
  try{
-  const results=await Promise.all(selected.map(v=>{
-   const numericHours=String(normalizeOtHour(v.hours));const data={employee_id:v.employee_id,overtime_date:d,hours:numericHours+'h',note:v.note||null};
-   return v.existingId
-    ?client.from('employee_overtime').update(data).eq('id',v.existingId)
-    :client.from('employee_overtime').insert(data);
-  }));
-  const failed=results.find(r=>r.error);
-  if(failed){alert('Có lỗi khi lưu OT: '+failed.error.message+'。Vui lòng kiểm tra lịch sử trước khi lưu lại để tránh trùng.');}
-  else{const refreshed=await refreshOvertimeData();if(refreshed){renderOtStandards();renderOvertime();renderOtHistory();alert(`Đã lưu OT cho ${selected.length} nhân viên. Bảng Thực Tế đã tính lại theo mã nhân viên duy nhất và dữ liệu mới nhất.`)}else{alert('Đã lưu OT nhưng chưa tải lại được dữ liệu mới nhất. Vui lòng tải lại tab OT.')}}
- }finally{$('otSaveAll').disabled=false;$('otSaveAll').textContent='Lưu tất cả OT đã chọn'}
+  const [att,roster]=await Promise.all([
+   mmFetchExportRows(()=>client.from('employee_attendance').select('employee_id,status').eq('attendance_date',d).order('employee_id')),
+   mmFetchExportRows(()=>client.from('employees').select('id,is_active,is_archived').order('id'))
+  ]);
+  if(sessionGeneration!==mm69SessionGeneration||!mm69RequireEdit('overtime'))return;
+  const working=new Set(att.data.filter(a=>['Đi Làm','Nghỉ Nửa Ngày Đầu'].includes(a.status)).map(a=>String(a.employee_id)));
+  const active=new Set(roster.data.filter(e=>e.is_active!==false&&!e.is_archived).map(e=>String(e.id)));
+  if(selected.some(v=>!working.has(String(v.employee_id))||!active.has(String(v.employee_id))))throw new Error('Có nhân viên không còn đủ điều kiện OT. Vui lòng tải lại danh sách.');
+  const payload=selected.map(v=>({employee_id:v.employee_id,overtime_date:d,hours:String(normalizeOtHour(v.hours))+'h',note:v.note||null,updated_at:new Date().toISOString()}));
+  const {data,error}=await client.from('employee_overtime').upsert(payload,{onConflict:'employee_id,overtime_date'}).select('id,employee_id,overtime_date,hours,note');
+  if(error)throw error;
+  if(!payload.every(p=>(data||[]).some(r=>String(r.employee_id)===String(p.employee_id)&&r.overtime_date===d&&r.hours===p.hours&&(r.note||null)===(p.note||null))))throw new Error('Máy chủ chưa xác nhận đầy đủ bản ghi OT.');
+  confirmed=true;
+  if(sessionGeneration!==mm69SessionGeneration)return;
+  if(await refreshOvertimeData()){renderOvertime();renderOtHistory();alert('Đã lưu và xác nhận '+payload.length+' nhân viên OT.');}
+  else alert('Đã lưu OT nhưng chưa tải lại được dữ liệu. Vui lòng làm mới tab OT.');
+ }catch(error){if(sessionGeneration===mm69SessionGeneration)alert((confirmed?'Đã lưu OT, lỗi khi tải lại: ':'Không xác nhận được OT: ')+(error.message||error));}
+ finally{if(sessionGeneration===mm69SessionGeneration){button.disabled=!mm69CanEdit('overtime');button.textContent='Lưu tất cả OT đã chọn';}}
 };
 window.removeSavedOt=async id=>{if(!mm69RequireEdit('overtime'))return;if(!confirm('Xóa đăng ký OT này?'))return;const {error}=await client.from('employee_overtime').delete().eq('id',id);if(error){alert(error.message);return}await loadAll();renderOvertime()};
 
@@ -4182,6 +4201,9 @@ async function saveMboGrade(employee_id,evaluation_month,grade){
  try{
   const {error}=grade?await client.from('mbo_evaluations').upsert({employee_id,evaluation_year,evaluation_month,grade,updated_at:new Date().toISOString()},{onConflict:'employee_id,evaluation_year,evaluation_month'}):await client.from('mbo_evaluations').delete().eq('employee_id',employee_id).eq('evaluation_year',evaluation_year).eq('evaluation_month',evaluation_month);
   if(error)throw error;
+  const verified=await client.from('mbo_evaluations').select('grade').eq('employee_id',employee_id).eq('evaluation_year',evaluation_year).eq('evaluation_month',evaluation_month).maybeSingle();
+  if(verified.error)throw verified.error;
+  if((verified.data?.grade||'')!==grade)throw new Error('Dữ liệu đọc lại không khớp xếp loại đã chọn.');
   if(mboPending.get(key)===pending){if(grade)mboGrades.set(key,grade);else mboGrades.delete(key)}
  }catch(error){if(mboPending.get(key)===pending)alert('Không lưu được MBO: '+(error?.message||error));}
  finally{if(mboPending.get(key)===pending){mboPending.delete(key);mboUpdateBusy();renderMbo()}}
