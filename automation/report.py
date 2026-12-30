@@ -24,13 +24,20 @@ async def main():
             await browser.close()
             return
         if os.environ.get('IST_MENTION')=='true':
-            now=datetime.datetime.now(tz)
-            shift='day' if 8<=now.hour<20 else 'night'
-            date=now.date()-datetime.timedelta(days=now.hour<8)
-            for kind in ('attendance','ot'):
-                result=await page.evaluate('async a => window.istSend(...a)',[kind,date.isoformat(),shift,None])
-                if not result.get('ok'): raise RuntimeError(kind+' mention report not confirmed')
-                print(kind+' mention report sent')
+            requested_at=os.environ.get('IST_MENTION_AT') or None
+            plan=await page.evaluate("async at => window.istCall({action:'resend_plan',requested_at:at})",requested_at)
+            if not plan.get('reports'):
+                print('No successfully sent report eligible for resend')
+            for report in plan.get('reports',[]):
+                payload={'action':'resend','kind':report['kind'],'date':plan['date'],'shift':plan['shift'],'source_id':report['source_id'],'requested_at':requested_at}
+                result=await page.evaluate('async body => window.istCall(body)',payload)
+                if result.get('needs_image'):
+                    image=await page.evaluate('async a => window.istRender(...a)',[report['kind'],plan['date'],plan['shift']])
+                    if not image: raise RuntimeError('Legacy report image unavailable')
+                    payload['image']=image
+                    result=await page.evaluate('async body => window.istCall(body)',payload)
+                if not (result.get('ok') or result.get('skipped')): raise RuntimeError(report['kind']+' resend not confirmed')
+                print(report['kind']+' resend '+('sent' if result.get('ok') else 'skipped'))
             await browser.close()
             return
         config=await page.evaluate('window.istGetConfig()')
