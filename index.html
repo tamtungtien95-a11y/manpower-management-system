@@ -1084,7 +1084,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
 #attendance #printAttendance:hover{background:#15803d}
 #attendance #printAttendance:disabled{opacity:.65;cursor:wait}
 #mmAttendancePrintSheet{display:none!important}
-@page mmAttendanceRoster {size:A4 portrait;margin:10mm}
+@page mmAttendanceRoster {size:A4 portrait;margin:8mm}
 @media print{
  body.mm-att-printing{margin:0!important;padding:0!important;width:auto!important;height:auto!important;overflow:visible!important;background:#fff!important}
  body.mm-att-printing> :not(#mmAttendancePrintSheet){display:none!important}
@@ -1095,12 +1095,13 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #mmAttendancePrintSheet thead{display:table-header-group!important}
  #mmAttendancePrintSheet tbody{display:table-row-group!important}
  #mmAttendancePrintSheet tr{display:table-row!important;break-inside:avoid;page-break-inside:avoid}
- #mmAttendancePrintSheet th,#mmAttendancePrintSheet td{display:table-cell!important;box-sizing:border-box;border:1px solid #222!important;background:#fff!important;color:#000!important;padding:1mm 1.4mm!important;font:10pt Arial,sans-serif;line-height:1.2;height:6.5mm;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+ #mmAttendancePrintSheet th,#mmAttendancePrintSheet td{display:table-cell!important;box-sizing:border-box;border:1px solid #222!important;background:#fff!important;color:#000!important;padding:1mm 1.4mm!important;font:11pt Arial,sans-serif;line-height:1.2;height:8mm;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
  #mmAttendancePrintSheet th{font-weight:700;text-align:center}
+ #mmAttendancePrintSheet tbody td{height:var(--mm-att-row-height,8mm)}
  #mmAttendancePrintSheet .mm-att-center{text-align:center}
  #mmAttendancePrintSheet .mm-att-day-head{padding:1mm .3mm!important;font-size:9pt;white-space:nowrap}
  #mmAttendancePrintSheet .mm-att-day-head span{font-size:8pt;font-weight:400}
- #mmAttendancePrintSheet .mm-att-box{display:inline-flex;align-items:center;justify-content:center;width:3.5mm;height:3.5mm;border:.3mm solid #222;vertical-align:middle;font:700 10pt Arial,sans-serif;line-height:1}
+ #mmAttendancePrintSheet .mm-att-box{display:inline-flex;align-items:center;justify-content:center;width:4.5mm;height:4.5mm;border:.3mm solid #222;vertical-align:middle;font:700 10pt Arial,sans-serif;line-height:1}
  #mmAttendancePrintSheet .mm-att-signature{margin:4mm 0 0 auto;text-align:center;width:55mm;min-height:14mm;break-inside:avoid;page-break-inside:avoid;font-size:10.5pt}
 }
 </style>
@@ -2628,9 +2629,11 @@ function attendancePrintWeek(now=new Date()){
 }
 function attendancePrintMarkup(rows,dates){
  const dateShort=d=>formatShiftDate(d).slice(0,5);
+ // Use the available A4 portrait height, leaving room for the heading and signature.
+ const rowHeight=Math.min(18,Math.max(8,Math.floor(232/Math.max(1,rows.length)*10)/10));
  return `<h1>DANH SÁCH ĐIỂM DANH TUẦN MM CA C</h1>
  <div class="mm-att-print-meta"><span><b>Tuần:</b> ${safe(formatShiftDate(dates[0]))} – ${safe(formatShiftDate(dates[5]))}</span><span><b>Tổng số:</b> ${rows.length} nhân viên</span></div>
- <table><colgroup><col style="width:5%"><col style="width:13%"><col style="width:25%"><col style="width:11%">${dates.map(()=>'<col style="width:6%">').join('')}<col style="width:10%"></colgroup>
+ <table style="--mm-att-row-height:${rowHeight}mm"><colgroup><col style="width:5%"><col style="width:13%"><col style="width:25%"><col style="width:11%">${dates.map(()=>'<col style="width:6%">').join('')}<col style="width:10%"></colgroup>
  <thead><tr><th>STT</th><th>ID</th><th>Họ và tên</th><th>Nhóm</th>${dates.map((d,i)=>`<th class="mm-att-day-head">T${i+2}<br><span>${safe(dateShort(d))}</span></th>`).join('')}<th>Ghi chú</th></tr></thead>
  <tbody>${rows.map((e,i)=>`<tr><td class="mm-att-center">${i+1}</td><td class="mm-att-center">${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${safe(e.team||'')}</td>${dates.map(()=>'<td class="mm-att-center"><span class="mm-att-box" aria-label="Chưa đánh dấu"></span></td>').join('')}<td></td></tr>`).join('')}</tbody></table>
  <div class="mm-att-signature"><b>Trưởng ca</b><br>(Ký xác nhận)</div>`;
