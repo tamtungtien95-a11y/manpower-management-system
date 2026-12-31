@@ -1098,7 +1098,10 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #mmAttendancePrintSheet th,#mmAttendancePrintSheet td{display:table-cell!important;box-sizing:border-box;border:1px solid #222!important;background:#fff!important;color:#000!important;padding:1mm 1.4mm!important;font:10pt Arial,sans-serif;line-height:1.2;height:6.5mm;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
  #mmAttendancePrintSheet th{font-weight:700;text-align:center}
  #mmAttendancePrintSheet .mm-att-center{text-align:center}
- #mmAttendancePrintSheet .mm-att-box{display:inline-block;width:3.2mm;height:3.2mm;border:.3mm solid #222;vertical-align:middle}
+ #mmAttendancePrintSheet .mm-att-day-head{padding:1mm .3mm!important;font-size:9pt;white-space:nowrap}
+ #mmAttendancePrintSheet .mm-att-day-head span{font-size:8pt;font-weight:400}
+ #mmAttendancePrintSheet .mm-att-box{display:inline-flex;align-items:center;justify-content:center;width:3.5mm;height:3.5mm;border:.3mm solid #222;vertical-align:middle;font:700 10pt Arial,sans-serif;line-height:1}
+ #mmAttendancePrintSheet .mm-att-checked{color:#000}
  #mmAttendancePrintSheet .mm-att-signature{margin:4mm 0 0 auto;text-align:center;width:55mm;min-height:14mm;break-inside:avoid;page-break-inside:avoid;font-size:10.5pt}
 }
 </style>
@@ -1269,7 +1272,7 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
   <button type="button" class="gray" id="attendanceDayShift">Ca ngày 08:00–20:00</button>
   <button type="button" class="gray" id="attendanceNightShift">Ca đêm 20:00–08:00</button>
   <span id="attendanceSaveHome" style="display:contents"><button type="button" id="saveAttendance">Lưu điểm danh</button></span>
-  <button type="button" id="printAttendance" title="In danh sách nhân viên để điểm danh">Print</button>
+  <button type="button" id="printAttendance" title="In bảng điểm danh tuần hiện tại (T2–T7)">Print</button>
  </div>
 </div>
 <div id="attendanceShiftInfo" class="note" style="margin-top:8px;padding:8px 10px;background:#eff6ff;border-radius:8px">
@@ -2614,13 +2617,22 @@ function attendancePrintRows(people){
  const rank=e=>{const i=teams.indexOf(String(e.team||'').trim());return i<0?teams.length:i};
  return active.slice().sort((a,b)=>rank(a)-rank(b)||mmCompareEmployees(a,b));
 }
-function attendancePrintMarkup(rows,date,shift){
- const shiftLabel=shift==='night'?'Ca đêm (20:00–08:00)':'Ca ngày (08:00–20:00)';
- return `<h1>DANH SÁCH ĐIỂM DANH MM CA C</h1>
- <div class="mm-att-print-meta"><span><b>Ngày:</b> ${safe(formatShiftDate(date))}</span><span>${safe(shiftLabel)}</span><span><b>Tổng số:</b> ${rows.length} nhân viên</span></div>
- <table><colgroup><col style="width:6%"><col style="width:15%"><col style="width:29%"><col style="width:13%"><col style="width:10%"><col style="width:8%"><col style="width:19%"></colgroup>
- <thead><tr><th>STT</th><th>ID</th><th>Họ và tên</th><th>Nhóm</th><th>Đi làm</th><th>Nghỉ</th><th>Ghi chú</th></tr></thead>
- <tbody>${rows.map((e,i)=>`<tr><td class="mm-att-center">${i+1}</td><td class="mm-att-center">${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${safe(e.team||'')}</td><td class="mm-att-center"><span class="mm-att-box"></span></td><td class="mm-att-center"><span class="mm-att-box"></span></td><td></td></tr>`).join('')}</tbody></table>
+function attendancePrintWeek(now=new Date()){
+ // Calendar week in Vietnam, not the selected historical attendance date or night-shift business date.
+ const local=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const part=type=>Number(local.find(p=>p.type===type).value);
+ const day=new Date(Date.UTC(part('year'),part('month')-1,part('day')));
+ day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));
+ return Array.from({length:6},(_,i)=>{const d=new Date(day);d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10)});
+}
+function attendancePrintMarkup(rows,dates,records){
+ const working=new Set((records||[]).filter(r=>r.status==='Đi Làm').map(r=>String(r.employee_id)+'|'+r.attendance_date));
+ const dateShort=d=>formatShiftDate(d).slice(0,5);
+ return `<h1>DANH SÁCH ĐIỂM DANH TUẦN MM CA C</h1>
+ <div class="mm-att-print-meta"><span><b>Tuần:</b> ${safe(formatShiftDate(dates[0]))} – ${safe(formatShiftDate(dates[5]))}</span><span><b>Tổng số:</b> ${rows.length} nhân viên</span></div>
+ <table><colgroup><col style="width:5%"><col style="width:13%"><col style="width:25%"><col style="width:11%">${dates.map(()=>'<col style="width:6%">').join('')}<col style="width:10%"></colgroup>
+ <thead><tr><th>STT</th><th>ID</th><th>Họ và tên</th><th>Nhóm</th>${dates.map((d,i)=>`<th class="mm-att-day-head">T${i+2}<br><span>${safe(dateShort(d))}</span></th>`).join('')}<th>Ghi chú</th></tr></thead>
+ <tbody>${rows.map((e,i)=>`<tr><td class="mm-att-center">${i+1}</td><td class="mm-att-center">${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${safe(e.team||'')}</td>${dates.map(d=>{const checked=working.has(String(e.id)+'|'+d);return `<td class="mm-att-center"><span class="mm-att-box${checked?' mm-att-checked':''}" aria-label="${checked?'Đi làm':'Chưa đánh dấu'}">${checked?'✓':''}</span></td>`}).join('')}<td></td></tr>`).join('')}</tbody></table>
  <div class="mm-att-signature"><b>Trưởng ca</b><br>(Ký xác nhận)</div>`;
 }
 function clearAttendancePrint(){
@@ -2630,17 +2642,19 @@ function clearAttendancePrint(){
 window.addEventListener('afterprint',clearAttendancePrint);
 $('printAttendance').onclick=async()=>{
  if(!mm69CanView('attendance')){alert('Tài khoản không có quyền xem điểm danh.');return;}
- const button=$('printAttendance'),date=$('attendanceDate').value,shift=attendanceShift,generation=mm69SessionGeneration;
+ const button=$('printAttendance'),dates=attendancePrintWeek(),generation=mm69SessionGeneration;
  if(button.disabled)return;
- if(!date){alert('Vui lòng chọn ngày điểm danh.');return;}
  button.disabled=true;button.textContent='Đang tải...';
  try{
-  const {data}=await mmFetchExportRows(()=>client.from('employees').select('id,employee_code,full_name,team,is_active,is_archived').order('id'));
+  const [roster,attendance]=await Promise.all([
+   mmFetchExportRows(()=>client.from('employees').select('id,employee_code,full_name,team,is_active,is_archived').order('id')),
+   mmFetchExportRows(()=>client.from('employee_attendance').select('employee_id,attendance_date,status').gte('attendance_date',dates[0]).lte('attendance_date',dates[5]).order('attendance_date').order('employee_id'))
+  ]);
   if(generation!==mm69SessionGeneration||!mm69CanView('attendance'))return;
-  const rows=attendancePrintRows(data);
+  const rows=attendancePrintRows(roster.data);
   if(!rows.length){alert('Không có nhân viên đang hoạt động để in.');return;}
   clearAttendancePrint();
-  const sheet=document.createElement('section');sheet.id='mmAttendancePrintSheet';sheet.innerHTML=attendancePrintMarkup(rows,date,shift);
+  const sheet=document.createElement('section');sheet.id='mmAttendancePrintSheet';sheet.innerHTML=attendancePrintMarkup(rows,dates,attendance.data);
   document.body.appendChild(sheet);document.body.classList.add('mm-att-printing');
   window.print();
  }catch(error){clearAttendancePrint();alert('Không thể in danh sách điểm danh: '+(error?.message||error));}
