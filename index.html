@@ -1101,7 +1101,6 @@ table thead th.mm-sortable::after{content:attr(data-mm-sort-indicator);position:
  #mmAttendancePrintSheet .mm-att-day-head{padding:1mm .3mm!important;font-size:9pt;white-space:nowrap}
  #mmAttendancePrintSheet .mm-att-day-head span{font-size:8pt;font-weight:400}
  #mmAttendancePrintSheet .mm-att-box{display:inline-flex;align-items:center;justify-content:center;width:3.5mm;height:3.5mm;border:.3mm solid #222;vertical-align:middle;font:700 10pt Arial,sans-serif;line-height:1}
- #mmAttendancePrintSheet .mm-att-checked{color:#000}
  #mmAttendancePrintSheet .mm-att-signature{margin:4mm 0 0 auto;text-align:center;width:55mm;min-height:14mm;break-inside:avoid;page-break-inside:avoid;font-size:10.5pt}
 }
 </style>
@@ -2625,14 +2624,13 @@ function attendancePrintWeek(now=new Date()){
  day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));
  return Array.from({length:6},(_,i)=>{const d=new Date(day);d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10)});
 }
-function attendancePrintMarkup(rows,dates,records){
- const working=new Set((records||[]).filter(r=>r.status==='Đi Làm').map(r=>String(r.employee_id)+'|'+r.attendance_date));
+function attendancePrintMarkup(rows,dates){
  const dateShort=d=>formatShiftDate(d).slice(0,5);
  return `<h1>DANH SÁCH ĐIỂM DANH TUẦN MM CA C</h1>
  <div class="mm-att-print-meta"><span><b>Tuần:</b> ${safe(formatShiftDate(dates[0]))} – ${safe(formatShiftDate(dates[5]))}</span><span><b>Tổng số:</b> ${rows.length} nhân viên</span></div>
  <table><colgroup><col style="width:5%"><col style="width:13%"><col style="width:25%"><col style="width:11%">${dates.map(()=>'<col style="width:6%">').join('')}<col style="width:10%"></colgroup>
  <thead><tr><th>STT</th><th>ID</th><th>Họ và tên</th><th>Nhóm</th>${dates.map((d,i)=>`<th class="mm-att-day-head">T${i+2}<br><span>${safe(dateShort(d))}</span></th>`).join('')}<th>Ghi chú</th></tr></thead>
- <tbody>${rows.map((e,i)=>`<tr><td class="mm-att-center">${i+1}</td><td class="mm-att-center">${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${safe(e.team||'')}</td>${dates.map(d=>{const checked=working.has(String(e.id)+'|'+d);return `<td class="mm-att-center"><span class="mm-att-box${checked?' mm-att-checked':''}" aria-label="${checked?'Đi làm':'Chưa đánh dấu'}">${checked?'✓':''}</span></td>`}).join('')}<td></td></tr>`).join('')}</tbody></table>
+ <tbody>${rows.map((e,i)=>`<tr><td class="mm-att-center">${i+1}</td><td class="mm-att-center">${safe(e.employee_code||'')}</td><td>${safe(e.full_name||'')}</td><td>${safe(e.team||'')}</td>${dates.map(()=>'<td class="mm-att-center"><span class="mm-att-box" aria-label="Chưa đánh dấu"></span></td>').join('')}<td></td></tr>`).join('')}</tbody></table>
  <div class="mm-att-signature"><b>Trưởng ca</b><br>(Ký xác nhận)</div>`;
 }
 function clearAttendancePrint(){
@@ -2646,15 +2644,12 @@ $('printAttendance').onclick=async()=>{
  if(button.disabled)return;
  button.disabled=true;button.textContent='Đang tải...';
  try{
-  const [roster,attendance]=await Promise.all([
-   mmFetchExportRows(()=>client.from('employees').select('id,employee_code,full_name,team,is_active,is_archived').order('id')),
-   mmFetchExportRows(()=>client.from('employee_attendance').select('employee_id,attendance_date,status').gte('attendance_date',dates[0]).lte('attendance_date',dates[5]).order('attendance_date').order('employee_id'))
-  ]);
+  const roster=await mmFetchExportRows(()=>client.from('employees').select('id,employee_code,full_name,team,is_active,is_archived').order('id'));
   if(generation!==mm69SessionGeneration||!mm69CanView('attendance'))return;
   const rows=attendancePrintRows(roster.data);
   if(!rows.length){alert('Không có nhân viên đang hoạt động để in.');return;}
   clearAttendancePrint();
-  const sheet=document.createElement('section');sheet.id='mmAttendancePrintSheet';sheet.innerHTML=attendancePrintMarkup(rows,dates,attendance.data);
+  const sheet=document.createElement('section');sheet.id='mmAttendancePrintSheet';sheet.innerHTML=attendancePrintMarkup(rows,dates);
   document.body.appendChild(sheet);document.body.classList.add('mm-att-printing');
   window.print();
  }catch(error){clearAttendancePrint();alert('Không thể in danh sách điểm danh: '+(error?.message||error));}
