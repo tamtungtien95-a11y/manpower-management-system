@@ -2611,7 +2611,9 @@ function addDaysToDate(dateStr,days){
 
 // Mẫu giấy điểm danh: nguồn là danh mục nhân viên hiện tại, không ghi vào cơ sở dữ liệu.
 function attendancePrintRows(people){
- const active=(people||[]).filter(e=>e.is_active!==false&&!e.is_archived);
+ // Exclude SEVT and Shipment from the printed roster only.
+ const excludedTeams=new Set(['SEVT','SHIPMENT']);
+ const active=(people||[]).filter(e=>e.is_active!==false&&!e.is_archived&&!excludedTeams.has(String(e.team||'').trim().toUpperCase()));
  const teams=mmSortTeams(active.map(e=>e.team));
  const rank=e=>{const i=teams.indexOf(String(e.team||'').trim());return i<0?teams.length:i};
  return active.slice().sort((a,b)=>rank(a)-rank(b)||mmCompareEmployees(a,b));
